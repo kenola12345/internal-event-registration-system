@@ -4,8 +4,9 @@ FROM node:24
 
 WORKDIR /app
 
-# npm workspaces のため、ルートと各ワークスペースの package.json をすべてコピーしてから npm ci する
-COPY package.json package-lock.json ./
+# npm workspaces のため、ルートと各ワークスペースの package.json をすべてコピーしてから npm ci する。
+# 各 tsconfig.json が継承する tsconfig.base.json も必要(無いと Vite が tsconfig を読めない)
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY shared/package.json shared/
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/

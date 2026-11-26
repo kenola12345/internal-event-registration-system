@@ -11,13 +11,13 @@
 - 依存: なし(バックエンドの Docker 環境 `db` / `backend` が起動できること)
 - 主な編集ファイル: `frontend/package.json`, `frontend/vite.config.ts`, `frontend/Dockerfile`, `docker-compose.yml`, `.claude/launch.json`
 
-- [ ] 1-1 `frontend/` の既存構成がマニフェスト 8 章のツリー(`app/`, `features/`, `components/ui/`, `utils/`, `lib/`, `config/`, `hooks/`, `styles/`, `testing/`)と一致することを確認する(新規作成はしない)
-- [ ] 1-2 `date-fns` 4 と `date-fns-tz` 3 を `frontend` ワークスペースに追加する(`npm install date-fns date-fns-tz -w frontend`)
-- [ ] 1-3 `frontend/vite.config.ts` のプロキシ先を環境変数 `API_PROXY_TARGET`(既定 `http://localhost:3000`)にする(マニフェスト 9.4。現在の `BACKEND_URL` を置き換える)
-- [ ] 1-4 `frontend/Dockerfile` を作成する(`node:24`、ワークスペースの `package.json` 群をコピーして `npm ci`、`EXPOSE 5173`)。`backend/Dockerfile` と同じ構成にする
-- [ ] 1-5 `docker-compose.yml` に `frontend` サービスを追加する: `depends_on: backend`、ポート `5173:5173`、`API_PROXY_TARGET=http://backend:3000`、`TZ=UTC`、`./frontend` と `./shared` のマウント、`node_modules` は名前付きボリューム、`command: npm run dev -w frontend -- --host 0.0.0.0`
-- [ ] 1-6 `docker compose up -d` だけで `db` / `backend` / `frontend` が起動し、http://localhost:5173 でログイン画面が表示され、seed ユーザーでログインできることを確認する
-- [ ] 1-7 ローカル実行(`npm run dev -w frontend`、`.claude/launch.json` の `web`)でも同じ確認ができることを確認する
+- [x] 1-1 `frontend/` の既存構成がマニフェスト 8 章のツリー(`app/`, `features/`, `components/ui/`, `utils/`, `lib/`, `config/`, `hooks/`, `styles/`, `testing/`)と一致することを確認する(新規作成はしない)
+- [x] 1-2 `date-fns` 4 と `date-fns-tz` 3 を `frontend` ワークスペースに追加する(`npm install date-fns date-fns-tz -w frontend`)
+- [x] 1-3 `frontend/vite.config.ts` のプロキシ先を環境変数 `API_PROXY_TARGET`(既定 `http://localhost:3000`)にする(マニフェスト 9.4。現在の `BACKEND_URL` を置き換える)
+- [x] 1-4 `frontend/Dockerfile` を作成する(`node:24`、ワークスペースの `package.json` 群をコピーして `npm ci`、`EXPOSE 5173`)。`backend/Dockerfile` と同じ構成にする
+- [x] 1-5 `docker-compose.yml` に `frontend` サービスを追加する: `depends_on: backend`、ポート `5173:5173`、`API_PROXY_TARGET=http://backend:3000`、`TZ=UTC`、`./frontend` と `./shared` のマウント、`node_modules` は名前付きボリューム、`command: npm run dev -w frontend -- --host 0.0.0.0`
+- [x] 1-6 `docker compose up -d` だけで `db` / `backend` / `frontend` が起動し、http://localhost:5173 でログイン画面が表示され、seed ユーザーでログインできることを確認する
+- [x] 1-7 ローカル実行(`npm run dev -w frontend`、`.claude/launch.json` の `web`)でも同じ確認ができることを確認する
 
 ## Phase 2: 共通基盤 【直列】
 - 依存: Phase 1、バックエンド全 Phase(完了済み)

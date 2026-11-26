@@ -50,7 +50,38 @@ services:
              npx prisma migrate deploy &&
              npm run seed &&
              npm run dev"
+    # マイグレーション・seed が終わって API が応答するまで healthy にならない。
+    # frontend はこれを待ってから起動する(起動直後に /api が届かず画面が失敗するのを防ぐ)
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    environment:
+      # Vite の /api プロキシ先。コンテナ内からは backend サービス名で届く(マニフェスト 9.4)
+      API_PROXY_TARGET: http://backend:3000
+      TZ: UTC
+    volumes:
+      # ソースをマウントしてホットリロードする
+      - ./frontend:/app/frontend
+      - ./shared:/app/shared
+      # node_modules はイメージ側(Linux 用バイナリ)を使い、ホストと共有しない
+      - frontend-node-modules:/app/node_modules
+    # コンテナの外(ブラウザ)から届くよう 0.0.0.0 で待ち受ける
+    command: npm run dev -- --host 0.0.0.0
 
 volumes:
   db-data:
   backend-node-modules:
+  frontend-node-modules:
