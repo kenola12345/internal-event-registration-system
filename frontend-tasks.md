@@ -58,10 +58,10 @@
 - 対象画面・モーダル: P-01、ヘッダーのログアウト
 - 使用API: A1 `POST /api/auth/login`, A2 `POST /api/auth/logout`, A3 `GET /api/auth/me`
 
-- [ ] 3-1 `features/auth/components/login-form.tsx`: ラベル・ボタン・エラーを日本語にする。共有スキーマ `loginSchema` でクライアント検証し、サーバーの 401 はフォーム上部に表示する
-- [ ] 3-2 ログイン成功後に `returnTo`(無ければ `/events`)へ遷移する。ログイン済みで P-01 を開いたら `/events` へ
-- [ ] 3-3 ログアウト(`useLogout`)でキャッシュをすべて消し、`/login` に遷移する
-- [ ] 3-4 `login-form.test.tsx`: 未ログインで保護ページを開くと P-01、ログイン後に元のページへ戻る、401 のエラー表示、クライアント検証(API を呼ばない)
+- [x] 3-1 `features/auth/components/login-form.tsx`: ラベル・ボタン・エラーを日本語にする。共有スキーマ `loginSchema` でクライアント検証し、サーバーの 401 はフォーム上部に表示する
+- [x] 3-2 ログイン成功後に `returnTo`(無ければ `/events`)へ遷移する。ログイン済みで P-01 を開いたら `/events` へ
+- [x] 3-3 ログアウト(`useLogout`)でキャッシュをすべて消し、`/login` に遷移する
+- [x] 3-4 `login-form.test.tsx`: 未ログインで保護ページを開くと P-01、ログイン後に元のページへ戻る、401 のエラー表示、クライアント検証(API を呼ばない)
 
 ## Phase 4: イベント(一覧・作成・編集・詳細の基本情報)(P-02 / P-04 / P-05 / M-02 / M-03) 【並列可】
 - 依存: Phase 2、バックエンド Phase 4(E1〜E5)・Phase 8(T1)
@@ -70,37 +70,37 @@
 - 使用API: E1 `GET /api/events`, E2 `GET /api/events/:eventId`, E3 `POST /api/events`, E4 `PATCH /api/events/:eventId`, E5 `DELETE /api/events/:eventId`, T1 `GET /api/tags`, C1(Phase 2 の `useCategories` をページから渡す)
 
 ### API・フック
-- [ ] 4-1 `features/events/api/events.api.ts`: E1〜E5 のリクエスト関数(一覧のクエリ文字列の組み立てを含む)
-- [ ] 4-2 `features/events/api/event-queries.ts`: キーファクトリ `eventKeys`(`all` / `lists` / `list(filters)` / `details` / `detail(id)`)と `useEvents(filters)`, `useEventDetail(id)`
-- [ ] 4-3 `features/events/api/event-queries.ts`: `useCreateEvent`, `useUpdateEvent`(成功時に `detail` を置き換え、`lists` と `["me"]` を無効化)、`useDeleteEvent`
-- [ ] 4-4 `features/events/api/tags.api.ts` + `useTagSuggestions(q)`(T1、入力 300ms デバウンス)
+- [x] 4-1 `features/events/api/events.api.ts`: E1〜E5 のリクエスト関数(一覧のクエリ文字列の組み立てを含む)
+- [x] 4-2 `features/events/api/event-queries.ts`: キーファクトリ `eventKeys`(`all` / `lists` / `list(filters)` / `details` / `detail(id)`)と `useEvents(filters)`, `useEventDetail(id)`
+- [x] 4-3 `features/events/api/event-queries.ts`: `useCreateEvent`, `useUpdateEvent`(成功時に `detail` を置き換え、`lists` と `["me"]` を無効化)、`useDeleteEvent`
+- [x] 4-4 `features/events/api/tags.api.ts` + `useTagSuggestions(q)`(T1、入力 300ms デバウンス)
 
 ### P-02 一覧
-- [ ] 4-5 `features/events/hooks/use-event-filters.ts`: 検索条件(`q` / `categoryId` / `tag` / `sort` / `includePast` / `page`)を URL のクエリと同期する
-- [ ] 4-6 `features/events/components/event-search-form.tsx`: キーワード(デバウンス)・カテゴリ選択(選択肢は props)・タグ入力・ソート切替・「過去のイベントも表示」
-- [ ] 4-7 `features/events/components/tag-input.tsx`: オートコンプリート付きタグ入力(候補は `useTagSuggestions`。検索用は 1 件、フォーム用は最大 10 件の複数)
-- [ ] 4-8 `features/events/components/event-card.tsx`: タイトル・カテゴリ・タグ(クリックで `?tag=` 絞り込み)・開催日時(JST)・主催者・定員/登録者数/空き数・自分の状態のバッジ
-- [ ] 4-9 `features/events/components/event-list.tsx`: カードのグリッド(スマートフォン幅 1 列)、読み込み中・エラー・空の状態、ページング
-- [ ] 4-10 `app/routes/events-page.tsx`(P-02): 検索フォーム + 一覧 + 「新規作成」ボタン。カテゴリの選択肢は `useCategories` から渡す
+- [x] 4-5 `features/events/hooks/use-event-filters.ts`: 検索条件(`q` / `categoryId` / `tag` / `sort` / `includePast` / `page`)を URL のクエリと同期する
+- [x] 4-6 `features/events/components/event-search-form.tsx`: キーワード(デバウンス)・カテゴリ選択(選択肢は props)・タグ入力・ソート切替・「過去のイベントも表示」
+- [x] 4-7 `features/events/components/tag-input.tsx`: オートコンプリート付きタグ入力(候補は `useTagSuggestions`。検索用は 1 件、フォーム用は最大 10 件の複数)
+- [x] 4-8 `features/events/components/event-card.tsx`: タイトル・カテゴリ・タグ(クリックで `?tag=` 絞り込み)・開催日時(JST)・主催者・定員/登録者数/空き数・自分の状態のバッジ
+- [x] 4-9 `features/events/components/event-list.tsx`: カードのグリッド(スマートフォン幅 1 列)、読み込み中・エラー・空の状態、ページング
+- [x] 4-10 `app/routes/events-page.tsx`(P-02): 検索フォーム + 一覧 + 「新規作成」ボタン。カテゴリの選択肢は `useCategories` から渡す
 
 ### P-04 / P-05 フォーム
-- [ ] 4-11 `features/events/components/event-form.tsx`: タイトル・説明・場所・開始/終了日時(`datetime-local`)・定員・登録締切・キャンセル期限・カテゴリ(有効のみ)・タグ。`createEventSchema` で検証し、送信前に JST → UTC 変換
-- [ ] 4-12 `event-form.tsx`: サーバーの `details` を各欄に表示。開催開始後の編集では日時・定員・締切・期限を読み取り専用にする(`EVENT_ALREADY_STARTED` を事前に防ぐ)
-- [ ] 4-13 `app/routes/event-new-page.tsx`(P-04): 作成後に P-03 へ遷移
-- [ ] 4-14 `app/routes/event-edit-page.tsx`(P-05): 既存値を JST の入力値に変換して表示。`permissions.canEdit` が無ければ P-10
-- [ ] 4-15 `features/events/components/schedule-change-confirm.tsx`(M-02): 参加確定者がいる状態で開始・終了日時を変えて保存したら「参加者 N 名がいます」の確認を出してから E4 を呼ぶ
-- [ ] 4-16 P-05 の保存後、レスポンスの `warnings`(`SCHEDULE_CHANGED_WITH_PARTICIPANTS` / `WAITLIST_PROMOTED`)をトーストで表示して P-03 へ遷移する。409(`CAPACITY_BELOW_REGISTERED` など)はメッセージを表示する
+- [x] 4-11 `features/events/components/event-form.tsx`: タイトル・説明・場所・開始/終了日時(`datetime-local`)・定員・登録締切・キャンセル期限・カテゴリ(有効のみ)・タグ。`createEventSchema` で検証し、送信前に JST → UTC 変換
+- [x] 4-12 `event-form.tsx`: サーバーの `details` を各欄に表示。開催開始後の編集では日時・定員・締切・期限を読み取り専用にする(`EVENT_ALREADY_STARTED` を事前に防ぐ)
+- [x] 4-13 `app/routes/event-new-page.tsx`(P-04): 作成後に P-03 へ遷移
+- [x] 4-14 `app/routes/event-edit-page.tsx`(P-05): 既存値を JST の入力値に変換して表示。`permissions.canEdit` が無ければ P-10
+- [x] 4-15 `features/events/components/schedule-change-confirm.tsx`(M-02): 参加確定者がいる状態で開始・終了日時を変えて保存したら「参加者 N 名がいます」の確認を出してから E4 を呼ぶ
+- [x] 4-16 P-05 の保存後、レスポンスの `warnings`(`SCHEDULE_CHANGED_WITH_PARTICIPANTS` / `WAITLIST_PROMOTED`)をトーストで表示して P-03 へ遷移する。409(`CAPACITY_BELOW_REGISTERED` など)はメッセージを表示する
 
 ### P-03 の基本情報部品・削除
-- [ ] 4-17 `features/events/components/event-header.tsx`: カテゴリ・タグ・タイトルと、`permissions` に応じた「編集」「出席管理」「削除」ボタン
-- [ ] 4-18 `features/events/components/event-info.tsx`: 日時(JST)・場所・主催者・締切・期限(未設定なら開始日時)・説明(`whitespace-pre-wrap`)・参加者リスト(氏名・登録順)・空き状況
-- [ ] 4-19 `features/events/components/schedule-changed-banner.tsx`: `scheduleChangedAt` があり `myStatus` が `REGISTERED` のときだけ表示
-- [ ] 4-20 `features/events/components/delete-event-button.tsx`(M-03): 参加確定者数・待機者数を表示する確認ダイアログ → E5 → P-02 へ
+- [x] 4-17 `features/events/components/event-header.tsx`: カテゴリ・タグ・タイトルと、`permissions` に応じた「編集」「出席管理」「削除」ボタン
+- [x] 4-18 `features/events/components/event-info.tsx`: 日時(JST)・場所・主催者・締切・期限(未設定なら開始日時)・説明(`whitespace-pre-wrap`)・参加者リスト(氏名・登録順)・空き状況
+- [x] 4-19 `features/events/components/schedule-changed-banner.tsx`: `scheduleChangedAt` があり `myStatus` が `REGISTERED` のときだけ表示
+- [x] 4-20 `features/events/components/delete-event-button.tsx`(M-03): 参加確定者数・待機者数を表示する確認ダイアログ → E5 → P-02 へ
 
 ### テスト
-- [ ] 4-21 `event-list.test.tsx`: カード表示、空の状態、タグクリックで URL が `?tag=` になる、ページング
-- [ ] 4-22 `event-form.test.tsx`: 終了 <= 開始などのクライアント検証、サーバーの `details` の表示、JST で入力した値が UTC で送られる
-- [ ] 4-23 `event-header.test.tsx`: `permissions` による編集・削除ボタンの出し分け、M-03 の確認後に E5 が呼ばれる
+- [x] 4-21 `event-list.test.tsx`: カード表示、空の状態、タグクリックで URL が `?tag=` になる、ページング
+- [x] 4-22 `event-form.test.tsx`: 終了 <= 開始などのクライアント検証、サーバーの `details` の表示、JST で入力した値が UTC で送られる
+- [x] 4-23 `event-header.test.tsx`: `permissions` による編集・削除ボタンの出し分け、M-03 の確認後に E5 が呼ばれる
 
 ## Phase 5: 参加登録・出席管理(P-03 の参加パネル / P-06 / M-01 / M-04) 【並列可】
 - 依存: Phase 2、バックエンド Phase 5(R1〜R5)・Phase 6(W1〜W2)
@@ -108,19 +108,19 @@
 - 対象画面・モーダル: P-03(参加パネル部品)、P-06, M-01, M-04
 - 使用API: R1 `POST /api/events/:eventId/registration`, R2 `DELETE /api/events/:eventId/registration`, R3 `GET /api/events/:eventId/registrations`, R4 `DELETE /api/events/:eventId/registrations/:registrationId`, R5 `PUT /api/events/:eventId/registrations/:registrationId/attendance`, W1 `POST /api/events/:eventId/waitlist`, W2 `DELETE /api/events/:eventId/waitlist`
 
-- [ ] 5-1 `features/registrations/api/registrations.api.ts`: R1〜R5・W1・W2 のリクエスト関数
-- [ ] 5-2 `features/registrations/api/registration-queries.ts`: キーファクトリ `registrationKeys` と `useEventRegistrations(eventId)`(R3)
-- [ ] 5-3 `registration-queries.ts`: `useRegister` / `useJoinWaitlist`(成功時にレスポンスの `event` で `["events","detail",id]` を置き換え)、`useCancelRegistration` / `useLeaveWaitlist`(成功後に詳細を再取得)。すべて `["events","list"]` と `["me"]` を無効化する。楽観的更新はしない(空き判定はサーバーが行うため)
-- [ ] 5-4 409(`EVENT_FULL` / `REGISTRATION_CLOSED` / `CANCEL_DEADLINE_PASSED` / `SEATS_AVAILABLE` / `ALREADY_REGISTERED`)と 404 を受けたらトーストでメッセージを出し、詳細を再取得する
-- [ ] 5-5 `features/registrations/components/registration-panel.tsx`: 定員・参加・残り席・待機人数・締切・期限の表示
-- [ ] 5-6 `features/registrations/components/registration-button.tsx`: マニフェスト 4 章の状態どおりに 1 つのボタンを切り替える(主催者 / 受付終了 / 参加登録 / キャンセル待ちに登録 / キャンセル / 期限切れ / n 番目で待機中 + 待機解除)。送信中は無効化
-- [ ] 5-7 `features/registrations/components/cancel-registration-dialog.tsx`(M-01): 期限内であること・再登録は空きがある場合のみであることを表示して R2
-- [ ] 5-8 `features/registrations/components/attendance-table.tsx`: 参加確定者ごとの「出席 / 欠席 / 未マーク」切替(R5)と集計。開催開始前は無効化して「開催開始後にマークできます」
-- [ ] 5-9 `features/registrations/components/waitlist-table.tsx`: 待機者(順位・登録日時)
-- [ ] 5-10 `features/registrations/components/force-cancel-dialog.tsx`(M-04): ADMIN のみ各行に表示。期限を無視すること・開催前なら先頭が繰り上がることを表示して R4
-- [ ] 5-11 `app/routes/attendance-page.tsx`(P-06): イベント名(E2)+ 出席テーブル + 待機テーブル。403 / 404 は P-10 / P-11
-- [ ] 5-12 `registration-button.test.tsx`: 状態ごとのボタンの文言・活性、R1 成功で表示が「キャンセル」になる、409 `EVENT_FULL` でトーストと再取得
-- [ ] 5-13 `attendance-table.test.tsx`: 開催前は無効、出席マークで R5 が呼ばれ集計が変わる、ADMIN のみ強制キャンセルが表示される
+- [x] 5-1 `features/registrations/api/registrations.api.ts`: R1〜R5・W1・W2 のリクエスト関数
+- [x] 5-2 `features/registrations/api/registration-queries.ts`: キーファクトリ `registrationKeys` と `useEventRegistrations(eventId)`(R3)
+- [x] 5-3 `registration-queries.ts`: `useRegister` / `useJoinWaitlist`(成功時にレスポンスの `event` で `["events","detail",id]` を置き換え)、`useCancelRegistration` / `useLeaveWaitlist`(成功後に詳細を再取得)。すべて `["events","list"]` と `["me"]` を無効化する。楽観的更新はしない(空き判定はサーバーが行うため)
+- [x] 5-4 409(`EVENT_FULL` / `REGISTRATION_CLOSED` / `CANCEL_DEADLINE_PASSED` / `SEATS_AVAILABLE` / `ALREADY_REGISTERED`)と 404 を受けたらトーストでメッセージを出し、詳細を再取得する
+- [x] 5-5 `features/registrations/components/registration-panel.tsx`: 定員・参加・残り席・待機人数・締切・期限の表示
+- [x] 5-6 `features/registrations/components/registration-button.tsx`: マニフェスト 4 章の状態どおりに 1 つのボタンを切り替える(主催者 / 受付終了 / 参加登録 / キャンセル待ちに登録 / キャンセル / 期限切れ / n 番目で待機中 + 待機解除)。送信中は無効化
+- [x] 5-7 `features/registrations/components/cancel-registration-dialog.tsx`(M-01): 期限内であること・再登録は空きがある場合のみであることを表示して R2
+- [x] 5-8 `features/registrations/components/attendance-table.tsx`: 参加確定者ごとの「出席 / 欠席 / 未マーク」切替(R5)と集計。開催開始前は無効化して「開催開始後にマークできます」
+- [x] 5-9 `features/registrations/components/waitlist-table.tsx`: 待機者(順位・登録日時)
+- [x] 5-10 `features/registrations/components/force-cancel-dialog.tsx`(M-04): ADMIN のみ各行に表示。期限を無視すること・開催前なら先頭が繰り上がることを表示して R4
+- [x] 5-11 `app/routes/attendance-page.tsx`(P-06): イベント名(E2)+ 出席テーブル + 待機テーブル。403 / 404 は P-10 / P-11
+- [x] 5-12 `registration-button.test.tsx`: 状態ごとのボタンの文言・活性、R1 成功で表示が「キャンセル」になる、409 `EVENT_FULL` でトーストと再取得
+- [x] 5-13 `attendance-table.test.tsx`: 開催前は無効、出席マークで R5 が呼ばれ集計が変わる、ADMIN のみ強制キャンセルが表示される
 
 ## Phase 6: フィードバック(P-03 のレビュー部品 / P-07) 【並列可】
 - 依存: Phase 2、バックエンド Phase 7(F1〜F4)
@@ -128,14 +128,14 @@
 - 対象画面・モーダル: P-03(レビュー部品)、P-07
 - 使用API: F1 `GET /api/events/:eventId/feedbacks`, F2 `POST /api/events/:eventId/feedback`, F3 `PATCH /api/events/:eventId/feedback`, F4 `PATCH /api/feedbacks/:feedbackId/visibility`
 
-- [ ] 6-1 `features/feedbacks/api/feedbacks.api.ts` と `feedback-queries.ts`: キーファクトリ `feedbackKeys`、`useFeedbacks(eventId, page)`、`useCreateFeedback` / `useUpdateFeedback` / `useSetFeedbackVisibility`(成功時に一覧と `["events","detail",id]` を無効化)
-- [ ] 6-2 `features/feedbacks/components/star-rating.tsx`: 表示用と入力用(1〜5、キーボード操作可)
-- [ ] 6-3 `features/feedbacks/components/review-section.tsx`: 平均評価(小数第 1 位、0 件は「まだ評価はありません」)・件数・一覧・ページング。読み込み中・エラー・空
-- [ ] 6-4 `features/feedbacks/components/review-item.tsx`: 星・コメント・投稿者(匿名なら「匿名」、ADMIN には投稿者名)・日時。ADMIN には「非公開にする / 再公開する」トグルと「非公開」ラベル
-- [ ] 6-5 `features/feedbacks/components/feedback-form.tsx`: 星・コメント(残り文字数)・匿名チェック。`createFeedbackSchema` で検証、投稿済みなら編集モード、非公開化されていれば「非公開になっています」
-- [ ] 6-6 `app/routes/feedback-page.tsx`(P-07): E2 の `permissions.canPostFeedback` / `canEditFeedback` のどちらも無ければ P-03 に戻して理由を表示。投稿・編集後は P-03 へ
-- [ ] 6-7 `review-section.test.tsx`: 平均と件数、匿名の表示、ADMIN の非公開化トグルで F4 が呼ばれる
-- [ ] 6-8 `feedback-form.test.tsx`: クライアント検証、F2 成功で P-03 へ、投稿済みのとき編集モード(F3)
+- [x] 6-1 `features/feedbacks/api/feedbacks.api.ts` と `feedback-queries.ts`: キーファクトリ `feedbackKeys`、`useFeedbacks(eventId, page)`、`useCreateFeedback` / `useUpdateFeedback` / `useSetFeedbackVisibility`(成功時に一覧と `["events","detail",id]` を無効化)
+- [x] 6-2 `features/feedbacks/components/star-rating.tsx`: 表示用と入力用(1〜5、キーボード操作可)
+- [x] 6-3 `features/feedbacks/components/review-section.tsx`: 平均評価(小数第 1 位、0 件は「まだ評価はありません」)・件数・一覧・ページング。読み込み中・エラー・空
+- [x] 6-4 `features/feedbacks/components/review-item.tsx`: 星・コメント・投稿者(匿名なら「匿名」、ADMIN には投稿者名)・日時。ADMIN には「非公開にする / 再公開する」トグルと「非公開」ラベル
+- [x] 6-5 `features/feedbacks/components/feedback-form.tsx`: 星・コメント(残り文字数)・匿名チェック。`createFeedbackSchema` で検証、投稿済みなら編集モード、非公開化されていれば「非公開になっています」
+- [x] 6-6 `app/routes/feedback-page.tsx`(P-07): E2 の `permissions.canPostFeedback` / `canEditFeedback` のどちらも無ければ P-03 に戻して理由を表示。投稿・編集後は P-03 へ
+- [x] 6-7 `review-section.test.tsx`: 平均と件数、匿名の表示、ADMIN の非公開化トグルで F4 が呼ばれる
+- [x] 6-8 `feedback-form.test.tsx`: クライアント検証、F2 成功で P-03 へ、投稿済みのとき編集モード(F3)
 
 ## Phase 7: カテゴリ管理(P-09 / M-05 / M-06) 【並列可】
 - 依存: Phase 2(`useCategories`)、バックエンド Phase 8(C1〜C4)
@@ -143,12 +143,12 @@
 - 対象画面・モーダル: P-09, M-05, M-06
 - 使用API: C1 `GET /api/categories?includeInactive=true`, C2 `POST /api/categories`, C3 `PATCH /api/categories/:categoryId`, C4 `DELETE /api/categories/:categoryId`
 
-- [ ] 7-1 `features/categories/api/category-admin-queries.ts`: `useCreateCategory` / `useUpdateCategory` / `useDeleteCategory`(成功時に `categoryKeys.all` を無効化)。リクエスト関数も同じファイルか `category-admin.api.ts` に置く(Phase 2 のファイルは編集しない)
-- [ ] 7-2 `features/categories/components/category-table.tsx`: 名前・表示順・有効/無効・使用件数(`eventCount`)。有効/無効の切替(C3)
-- [ ] 7-3 `features/categories/components/category-form-modal.tsx`(M-05): 名前・表示順。`CATEGORY_NAME_TAKEN` は名前欄の下に表示
-- [ ] 7-4 `features/categories/components/delete-category-dialog.tsx`(M-06): `eventCount = 0` のときだけ削除ボタンを出す。409 `CATEGORY_IN_USE` を受けたら無効化を案内
-- [ ] 7-5 `app/routes/admin-categories-page.tsx`(P-09): 一覧 + 「＋カテゴリ追加」
-- [ ] 7-6 `category-table.test.tsx`: 使用中は削除ボタンが出ない、追加の重複エラー表示、無効化で C3 が呼ばれる。MEMBER が `/admin/categories` を開くと P-10
+- [x] 7-1 `features/categories/api/category-admin-queries.ts`: `useCreateCategory` / `useUpdateCategory` / `useDeleteCategory`(成功時に `categoryKeys.all` を無効化)。リクエスト関数も同じファイルか `category-admin.api.ts` に置く(Phase 2 のファイルは編集しない)
+- [x] 7-2 `features/categories/components/category-table.tsx`: 名前・表示順・有効/無効・使用件数(`eventCount`)。有効/無効の切替(C3)
+- [x] 7-3 `features/categories/components/category-form-modal.tsx`(M-05): 名前・表示順。`CATEGORY_NAME_TAKEN` は名前欄の下に表示
+- [x] 7-4 `features/categories/components/delete-category-dialog.tsx`(M-06): `eventCount = 0` のときだけ削除ボタンを出す。409 `CATEGORY_IN_USE` を受けたら無効化を案内
+- [x] 7-5 `app/routes/admin-categories-page.tsx`(P-09): 一覧 + 「＋カテゴリ追加」
+- [x] 7-6 `category-table.test.tsx`: 使用中は削除ボタンが出ない、追加の重複エラー表示、無効化で C3 が呼ばれる。MEMBER が `/admin/categories` を開くと P-10
 
 ## Phase 8: マイページ(P-08) 【並列可】
 - 依存: Phase 2、バックエンド Phase 9(M1〜M2)
@@ -156,12 +156,12 @@
 - 対象画面・モーダル: P-08
 - 使用API: M1 `GET /api/me/events`, M2 `GET /api/me/stats`
 
-- [ ] 8-1 `features/me/api/me.api.ts` と `me-queries.ts`: キーファクトリ `meKeys`(`all = ["me"]` から始める。他 feature の無効化対象)、`useMyEvents`、`useMyStats`
-- [ ] 8-2 `features/me/components/my-stats.tsx`: 累計参加数・出席率(% 表示、`null` は「-」)を数値で、カテゴリ別を Tailwind の横棒で表示
-- [ ] 8-3 `features/me/components/my-event-section.tsx`: 区分見出し + イベントの簡易リスト(タイトル・日時・状態)+ 空の状態
-- [ ] 8-4 `features/me/components/history-list.tsx`: 参加履歴(出席状態のバッジ、フィードバックを書く / 編集するリンク → P-07)
-- [ ] 8-5 `app/routes/my-page.tsx`(P-08): 統計 + 主催予定 / 主催済み / 参加予定 / キャンセル待ち(順位)/ 参加履歴
-- [ ] 8-6 `my-stats.test.tsx` と `history-list.test.tsx`: 出席率の % 表示と「-」、カテゴリ別の棒、履歴のリンク
+- [x] 8-1 `features/me/api/me.api.ts` と `me-queries.ts`: キーファクトリ `meKeys`(`all = ["me"]` から始める。他 feature の無効化対象)、`useMyEvents`、`useMyStats`
+- [x] 8-2 `features/me/components/my-stats.tsx`: 累計参加数・出席率(% 表示、`null` は「-」)を数値で、カテゴリ別を Tailwind の横棒で表示
+- [x] 8-3 `features/me/components/my-event-section.tsx`: 区分見出し + イベントの簡易リスト(タイトル・日時・状態)+ 空の状態
+- [x] 8-4 `features/me/components/history-list.tsx`: 参加履歴(出席状態のバッジ、フィードバックを書く / 編集するリンク → P-07)
+- [x] 8-5 `app/routes/my-page.tsx`(P-08): 統計 + 主催予定 / 主催済み / 参加予定 / キャンセル待ち(順位)/ 参加履歴
+- [x] 8-6 `my-stats.test.tsx` と `history-list.test.tsx`: 出席率の % 表示と「-」、カテゴリ別の棒、履歴のリンク
 
 ## Phase 9: 統合・最終確認 【直列】
 - 依存: Phase 3〜8
