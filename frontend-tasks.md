@@ -25,32 +25,32 @@
 - ルート表・ナビゲーション・カテゴリ一覧の取得など、複数 Phase が使うファイルはこの Phase で確定させる。Phase 3〜8 は自分の feature とページファイルだけを編集する。
 
 ### 日時・API クライアント
-- [ ] 2-1 `frontend/src/utils/datetime.ts`: `formatJst(iso, pattern)`(表示は `Asia/Tokyo` 固定)、`jstLocalToUtcIso(datetimeLocal)`(`datetime-local` の値を JST として UTC の ISO 文字列にする)、`utcIsoToJstLocal(iso)`(編集フォームの初期値用)
-- [ ] 2-2 `frontend/src/utils/datetime.test.ts`: ブラウザの TZ に依存せず JST ⇔ UTC が往復すること、日付をまたぐ時刻(JST 08:00 = 前日 UTC 23:00)の変換
-- [ ] 2-3 `frontend/src/lib/api-client.ts`: `ApiError` に `isConflict` など判定のヘルパーを足すかを検討し、409 / 403 / 404 をコンポーネントで分岐しやすくする(既存の `{ data }` / `{ error }` の扱いは変えない)
-- [ ] 2-4 `frontend/src/lib/query-client.ts`: 4xx(`ApiError` の 400〜499)はリトライしない設定にする。401 を受けたら `me` のキャッシュを null にしてルートガードが `/login` に送るようにする
-- [ ] 2-5 `frontend/src/lib/form-errors.ts`: Zod のエラーとサーバーの `details`(`{ field, message }[]`)を「フィールド名 → メッセージ」の形にそろえる関数
+- [x] 2-1 `frontend/src/utils/datetime.ts`: `formatJst(iso, pattern)`(表示は `Asia/Tokyo` 固定)、`jstLocalToUtcIso(datetimeLocal)`(`datetime-local` の値を JST として UTC の ISO 文字列にする)、`utcIsoToJstLocal(iso)`(編集フォームの初期値用)
+- [x] 2-2 `frontend/src/utils/datetime.test.ts`: ブラウザの TZ に依存せず JST ⇔ UTC が往復すること、日付をまたぐ時刻(JST 08:00 = 前日 UTC 23:00)の変換
+- [x] 2-3 `frontend/src/lib/api-client.ts`: `ApiError` に `isConflict` など判定のヘルパーを足すかを検討し、409 / 403 / 404 をコンポーネントで分岐しやすくする(既存の `{ data }` / `{ error }` の扱いは変えない)
+- [x] 2-4 `frontend/src/lib/query-client.ts`: 4xx(`ApiError` の 400〜499)はリトライしない設定にする。401 を受けたら `me` のキャッシュを null にしてルートガードが `/login` に送るようにする
+- [x] 2-5 `frontend/src/lib/form-errors.ts`: Zod のエラーとサーバーの `details`(`{ field, message }[]`)を「フィールド名 → メッセージ」の形にそろえる関数
 
 ### 共通 UI(`frontend/src/components/ui/`)
-- [ ] 2-6 `modal.tsx`: モーダルの外枠(`<dialog>` ベース、Esc で閉じる、フォーカスを戻す、タイトル必須)
-- [ ] 2-7 `confirm-dialog.tsx`: 確認ダイアログ(タイトル・本文・確定ボタンの文言・危険操作の色・送信中の無効化)。M-01 / M-02 / M-03 / M-04 / M-06 の土台
-- [ ] 2-8 `toast.tsx` と `frontend/src/hooks/use-toast.ts`: トースト表示(成功 / エラー / 警告)。プロバイダを `app/provider.tsx` に組み込む
-- [ ] 2-9 フォーム部品: `text-area.tsx`、`select.tsx`、`checkbox.tsx`(既存の `form-field.tsx` と同じエラー表示の作法)
-- [ ] 2-10 表示部品: `badge.tsx`(カテゴリ・タグ・状態ラベル)、`pagination.tsx`(page / limit / total)、`empty-state.tsx`
-- [ ] 2-11 `frontend/src/components/ui/*.test.tsx`: Modal の Esc で閉じる、ConfirmDialog の確定・キャンセル、Pagination の前後ボタンの活性
+- [x] 2-6 `modal.tsx`: モーダルの外枠(`<dialog>` ベース、Esc で閉じる、フォーカスを戻す、タイトル必須)
+- [x] 2-7 `confirm-dialog.tsx`: 確認ダイアログ(タイトル・本文・確定ボタンの文言・危険操作の色・送信中の無効化)。M-01 / M-02 / M-03 / M-04 / M-06 の土台
+- [x] 2-8 `toast.tsx` と `frontend/src/hooks/use-toast.ts`: トースト表示(成功 / エラー / 警告)。プロバイダを `app/provider.tsx` に組み込む
+- [x] 2-9 フォーム部品: `text-area.tsx`、`select.tsx`、`checkbox.tsx`(既存の `form-field.tsx` と同じエラー表示の作法)
+- [x] 2-10 表示部品: `badge.tsx`(カテゴリ・タグ・状態ラベル)、`pagination.tsx`(page / limit / total)、`empty-state.tsx`
+- [x] 2-11 `frontend/src/components/ui/*.test.tsx`: Modal の Esc で閉じる、ConfirmDialog の確定・キャンセル、Pagination の前後ボタンの活性
 
 ### ルーティング・レイアウト・ガード
-- [ ] 2-12 `app/route-guards.tsx`: `RequireAuth` が `returnTo`(元の URL)を `/login` に渡すようにする。`AdminOnly` ガードを追加(MEMBER は P-10 を表示)
-- [ ] 2-13 `app/routes/` にプレースホルダのページを作る: `events-page`(P-02)、`event-detail-page`(P-03)、`event-new-page`(P-04)、`event-edit-page`(P-05)、`attendance-page`(P-06)、`feedback-page`(P-07)、`my-page`(P-08)、`admin-categories-page`(P-09)、`forbidden-page`(P-10)。`home-page.tsx` は削除する
-- [ ] 2-14 `app/router.tsx`: 4.1 の URL どおりに全ルートを登録する(`/` → `/events` へリダイレクト、`/admin/categories` は `AdminOnly`、`*` は P-11)。以降の Phase はこのファイルを編集しない
-- [ ] 2-15 `app/root-layout.tsx`: ヘッダー(ロゴ → P-02、「イベント一覧」「マイページ」、ADMIN のみ「カテゴリ管理」、ユーザー名、ログアウト)。幅を一覧のグリッドに合わせて広げる。スマートフォン幅の左右余白を既存の値(`px-4`)にそろえる
-- [ ] 2-16 `app/routes/forbidden-page.tsx`(P-10): 「権限がありません」と一覧へのリンク。`not-found-page.tsx`(P-11)の文言を日本語にする
-- [ ] 2-17 `frontend/src/components/api-error-view.tsx`(共通): `ApiError` の 403 → P-10 の表示、404 → P-11 の表示、それ以外 → 再試行付きエラー、を出し分ける(各ページの読み込みエラーで使う)
+- [x] 2-12 `app/route-guards.tsx`: `RequireAuth` が `returnTo`(元の URL)を `/login` に渡すようにする。`AdminOnly` ガードを追加(MEMBER は P-10 を表示)
+- [x] 2-13 `app/routes/` にプレースホルダのページを作る: `events-page`(P-02)、`event-detail-page`(P-03)、`event-new-page`(P-04)、`event-edit-page`(P-05)、`attendance-page`(P-06)、`feedback-page`(P-07)、`my-page`(P-08)、`admin-categories-page`(P-09)、`forbidden-page`(P-10)。`home-page.tsx` は削除する
+- [x] 2-14 `app/router.tsx`: 4.1 の URL どおりに全ルートを登録する(`/` → `/events` へリダイレクト、`/admin/categories` は `AdminOnly`、`*` は P-11)。以降の Phase はこのファイルを編集しない
+- [x] 2-15 `app/root-layout.tsx`: ヘッダー(ロゴ → P-02、「イベント一覧」「マイページ」、ADMIN のみ「カテゴリ管理」、ユーザー名、ログアウト)。幅を一覧のグリッドに合わせて広げる。スマートフォン幅の左右余白を既存の値(`px-4`)にそろえる
+- [x] 2-16 `app/routes/forbidden-page.tsx`(P-10): 「権限がありません」と一覧へのリンク。`not-found-page.tsx`(P-11)の文言を日本語にする
+- [x] 2-17 `frontend/src/components/api-error-view.tsx`(共通): `ApiError` の 403 → P-10 の表示、404 → P-11 の表示、それ以外 → 再試行付きエラー、を出し分ける(各ページの読み込みエラーで使う)
 
 ### 複数画面が使うデータ取得
-- [ ] 2-18 `features/categories/api/categories.api.ts` と `category-queries.ts`: キーファクトリ `categoryKeys` と、C1 の一覧取得 `useCategories({ includeInactive })`(P-02・P-04・P-05 の選択肢、P-09 の一覧で使う)。管理用の更新系は Phase 7 で別ファイルに作る
-- [ ] 2-19 `frontend/src/testing/fixtures.ts`: テスト用の `EventSummary` / `EventDetail` / `User` / `Category` の作成関数(`permissions` を上書きできる)
-- [ ] 2-20 `npm run typecheck && npm run lint && npm test -w frontend` が通り、ログイン後に `/events` のプレースホルダへ遷移することを確認する
+- [x] 2-18 `features/categories/api/categories.api.ts` と `category-queries.ts`: キーファクトリ `categoryKeys` と、C1 の一覧取得 `useCategories({ includeInactive })`(P-02・P-04・P-05 の選択肢、P-09 の一覧で使う)。管理用の更新系は Phase 7 で別ファイルに作る
+- [x] 2-19 `frontend/src/testing/fixtures.ts`: テスト用の `EventSummary` / `EventDetail` / `User` / `Category` の作成関数(`permissions` を上書きできる)
+- [x] 2-20 `npm run typecheck && npm run lint && npm test -w frontend` が通り、ログイン後に `/events` のプレースホルダへ遷移することを確認する
 
 ## Phase 3: ログイン画面(P-01) 【並列可】
 - 依存: Phase 2、バックエンド Phase 3(A1〜A3)

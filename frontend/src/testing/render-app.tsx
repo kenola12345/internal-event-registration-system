@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 
 import { routes } from "@/app/router";
+import { ToastProvider } from "@/components/ui/toast";
 import { createQueryClient } from "@/lib/query-client";
 
 type Reply = { status: number; body?: unknown };
@@ -32,7 +33,9 @@ export function renderApp(path: string, api: ApiMock) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
   return { fetchMock };

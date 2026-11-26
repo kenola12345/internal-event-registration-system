@@ -13,6 +13,26 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  /** 409: 状態の競合(満席・締切超過など)。コード別のメッセージに分岐する */
+  get isConflict(): boolean {
+    return this.status === 409;
+  }
+
+  /** 403: 権限なし。ページ表示なら P-10、操作なら案内を出す */
+  get isForbidden(): boolean {
+    return this.status === 403;
+  }
+
+  /** 404: 存在しない(他人のデータも 404 で返る) */
+  get isNotFound(): boolean {
+    return this.status === 404;
+  }
+
+  /** セッション切れ。ログイン失敗(INVALID_CREDENTIALS)は含めない */
+  get isUnauthenticated(): boolean {
+    return this.code === "UNAUTHENTICATED";
+  }
 }
 
 /** Typed fetch wrapper: prefixes /api, unwraps { data }, converts failures into ApiError. */
