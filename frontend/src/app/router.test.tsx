@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { makeUser } from "@/testing/fixtures";
@@ -34,6 +35,15 @@ describe("ルーティングとガード", () => {
     });
     expect(await screen.findByRole("heading", { name: "カテゴリ管理" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "カテゴリ管理" })).toBeInTheDocument();
+  });
+
+  it("ログアウトするとログイン画面へ戻る(保護ページに留まらない)", async () => {
+    renderApp("/events", {
+      "GET /api/auth/me": { status: 200, body: { data: makeUser() } },
+      "POST /api/auth/logout": { status: 204 },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "ログアウト" }));
+    expect(await screen.findByRole("heading", { name: "ログイン" })).toBeInTheDocument();
   });
 
   it("存在しない URL は P-11", async () => {

@@ -45,9 +45,11 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      // Drop ALL cached data so the next user never sees the previous user's data.
-      queryClient.clear();
+      // me を先に null にする。clear() で me のクエリごと消すと、useMe の監視先が失われて
+      // 画面が更新されず、ログアウト後も保護ページに留まってしまう。
       queryClient.setQueryData(authKeys.me, null);
+      // 次のユーザーに前のユーザーのデータを見せないよう、me 以外のキャッシュをすべて捨てる。
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authKeys.me[0] });
     },
   });
 }

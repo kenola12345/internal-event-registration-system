@@ -40,6 +40,11 @@ docker compose up -d
 - 停止: `docker compose down`(データも消す場合は `docker compose down -v`)
 - ホスト側のポートが他のアプリと重なる場合は、ルートの `.env`(Git 管理外)で `POSTGRES_PORT` / `BACKEND_PORT` / `FRONTEND_PORT` を変更します。`CORS_ORIGIN` も画面のポートに合わせてください。
 
+### デモ動画・スクリーンショット
+
+- [docs/demo.webm](docs/demo.webm): 作成 → 参加登録 → 満席でキャンセル待ち → キャンセルで自動繰り上げ → マイページ → カテゴリ管理(約 1 分)
+- [docs/screenshots/](docs/screenshots/): 主要画面(PC・スマートフォン幅)
+
 ### seed ユーザー
 
 パスワードはすべて `password123`(開発専用)。
