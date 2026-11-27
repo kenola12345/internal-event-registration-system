@@ -2,75 +2,88 @@
 
 ## Project
 
-A full-stack TypeScript **template** (and hand-coding practice ground): React + Express + Prisma + PostgreSQL, with JWT cookie auth and a `todos` example feature. See `README.md` for setup and `docs/ARCHITECTURE.md` for the reasoning behind the layout.
+社内イベント参加登録システム(拡張版)。社員がイベントを探して参加登録・キャンセルし、主催者(= イベントの作成者)が出席を管理する。フルスタック TypeScript: React + Express + Prisma + PostgreSQL、JWT(httpOnly Cookie)認証。
 
-When the user is **practicing by hand-writing code**, don't write the solution for them unless asked. Point to the equivalent example file, explain, or review what they wrote.
+- ロール: `MEMBER` / `ADMIN`。主催者は固定ロールではなく「イベントの作成者」。イベント単位の権限は `backend/src/services/policies/event-policy.ts` に集約。
+- 機能: 認証、イベント CRUD、参加登録・キャンセル、カテゴリ・タグ、出席管理、キャンセル待ち + 自動繰り上げ、フィードバック、マイページ。
+- **仕様の正は `docs/manifest.md`**(v1.0 確定版)。画面 ID は P-xx / M-xx、API ID は A1〜H1(6 章)。迷ったらまずここを読む。コード規約は `docs/coding_standards.md`、構成の理由は `docs/ARCHITECTURE.md`。進捗は `backend-tasks.md` / `frontend-tasks.md`(全完了)。
+- 仕様と実装が食い違ったら、勝手にどちらかへ寄せず、食い違いを報告してから直す。
 
 ## Stack
 
-- npm workspaces monorepo: `frontend/`, `backend/`, `shared/` (Zod schemas + types used by both)
-- TypeScript everywhere, `strict`, no `any`
-- Frontend: React 19, Vite, React Router, TanStack Query, Tailwind CSS v4
-- Backend: Node (ESM), Express 5, Zod, Prisma 7 (driver adapter `@prisma/adapter-pg`), PostgreSQL 17 (Docker), JWT in httpOnly cookie, bcrypt
-- IDs are `cuid` strings
+- npm workspaces: `frontend/`, `backend/`, `shared/`(両方が使う Zod スキーマと型)
+- TypeScript 全域、`strict`、`any` 禁止
+- Frontend: React 19, Vite, React Router, TanStack Query, Tailwind CSS v4, date-fns / date-fns-tz
+- Backend: Node (ESM), Express 5, Zod, Prisma 7(driver adapter `@prisma/adapter-pg`), PostgreSQL 17, JWT, bcrypt
+- ID は `cuid` 文字列。日時は UTC で保存・送受信し、画面でのみ JST 表示(`frontend/src/utils/datetime.ts`)
 
-## Commands (run from the repo root)
+## Commands (ルートで実行)
 
 ```bash
+docker compose up -d                   # db + backend + frontend を一括起動(画面 :5173 / API :3000)
 npm install
-cp backend/.env.example backend/.env   # first time; set JWT_SECRET (32+ chars)
-npm run db:up                          # PostgreSQL on host port 5433
+npm run db:up                          # DB だけ起動(ホスト 5433)
 npm run db:migrate                     # prisma migrate dev
-npm run db:seed                        # alice@example.com / admin@example.com, password123
-npm run dev                            # API :3000 + web :5173 (Vite proxies /api)
-npm test                               # backend (Supertest, DB app_test) + frontend (Vitest)
-npm run typecheck && npm run lint
+npm run db:seed                        # admin / alice / bob / carol / dave / erin @example.com, password123
+npm run dev                            # API :3000 + 画面 :5173(Vite が /api を転送)
+npm test                               # backend(Supertest, DB app_test)+ frontend(Vitest)
+npm run typecheck && npm run lint && npm run format:check
 npm run format
 ```
 
+ポートが他のアプリと重なるときは、Git 管理外のルート `.env` で `POSTGRES_PORT` / `BACKEND_PORT` / `FRONTEND_PORT` を変える(その場合、ホストから実行するテストは `DATABASE_URL` をそのポートに合わせて上書きする)。
+
 ## Architecture rules
 
-**Backend request flow:** `routes/` -> middleware (`validate`, `requireAuth`) -> `controllers/` -> `services/` -> Prisma.
+**Backend のリクエストの流れ:** `routes/` → middleware(`validate`, `requireAuth`)→ `controllers/` → `services/` → Prisma。
 
-- `routes/`: URL + middleware only. Register new routers in `routes/index.ts`.
-- `controllers/`: HTTP only. Read input via `getValidated(req, part, schema)`, call a service, send `{ data }`. No Prisma, no business rules.
-- `services/`: business rules and Prisma queries. Never touch `req`/`res`. Throw `AppError` for expected failures.
-- Read env only through `config/env.ts`. Never `process.env` elsewhere.
-- Express 5 forwards rejected promises to the error handler: no try/catch in controllers.
-- Validate **all** input with Zod (`validate({ params, query, body })`). Schemas live in `shared/`.
-- Responses: `{ data }` on success, `{ error: { code, message, details? } }` on failure. Error codes and statuses are defined once in `shared/src/api.ts`.
-- Every query on user-owned data is scoped by `userId`. Other users' records answer 404, not 403.
-- Users leave the backend only through `toUser()` so `passwordHash` can never leak.
-- Never log passwords, tokens, cookies or request bodies.
+- `routes/`: URL とミドルウェアだけ。新しいルーターは `routes/index.ts` に登録する。
+- `controllers/`: HTTP のみ。入力は `getValidated(req, part, schema)`、ユーザーは `currentUser(req)`、結果は `{ data }` で返す。Prisma・業務ルールを書かない。
+- `services/`: 業務ルールと Prisma。`req` / `res` に触れない。想定内の失敗は `AppError`。
+- 環境変数は `config/env.ts` 経由のみ。他で `process.env` を読まない。
+- Express 5 は rejected promise をエラーハンドラへ渡す: コントローラに try/catch を書かない。
+- 入力は **すべて** Zod で検証する(`validate({ params, query, body })`)。スキーマは `shared/`。
+- レスポンスは成功 `{ data }`、失敗 `{ error: { code, message, details? } }`。エラーコードと HTTP ステータスは `shared/src/api.ts` の `ERROR_STATUS` が唯一の定義。
+- 本人データは `userId` で絞る(他人のデータは 404)。ただしイベントは全員に公開なので、他人のイベントへの編集系は 403、論理削除済みは誰にも 404。
+- 定員・キャンセル待ちに関わる更新はトランザクション内で `lockEvent`(`SELECT … FOR UPDATE`)を取ってから行う。トランザクション内のクエリは `Promise.all` にせず順番に実行する(pg は 1 接続)。
+- キャンセル待ちの `position` は「現在の最大 + 1」で採番し、振り直さない。繰り上げは `waitlist_promotions` に追記し、ログは commit 後に出す。
+- ユーザーは `toUser()` を通してのみ外に出す(`passwordHash` を漏らさない)。
+- パスワード・トークン・Cookie・リクエストボディをログに出さない。
 
-**Frontend (flow is one-way: shared -> features -> app):**
+**Frontend(依存は一方向: shared → features → app):**
 
-- `app/`: router, providers, layout, pages. Composes features. The only place allowed to import `@/features/*`.
-- `features/<name>/`: `api/` (request functions + TanStack Query hooks + key factory), `components/`, optionally `hooks/`, `types/`. **Never import another feature or `app/`** (ESLint enforces it). Use relative imports inside a feature.
-- Shared code (`components/`, `hooks/`, `lib/`, `utils/`, `config/`) must not import features or `app/`. Promote code to shared only once a second feature needs it.
-- No barrel (`index.ts`) files; import from the file directly.
-- Query keys: one factory per feature, in that feature's `api/`. No global `queryKeys.ts`.
-- Server state lives in TanStack Query. Don't copy it into `useState` or a global store.
-- Tailwind with tokens defined in `styles/index.css` (`@theme`). No hard-coded colors in JSX.
-- Files are kebab-case; components are PascalCase exports.
-- Every list/data component handles loading, error and empty states.
-- Forms reuse the shared Zod schema for client validation, and map server `details` onto fields.
+- `app/`: ルート表(`router.tsx`)、プロバイダ、レイアウト、ページ。feature を組み合わせるのはここだけ。
+- `features/<name>/`: `api/`(リクエスト関数 + TanStack Query フック + キーファクトリ)、`components/`、必要なら `hooks/` `utils/`。**他の feature と `app/` を import しない**(ESLint で強制)。feature 内は相対 import。他 feature のキャッシュを無効化するときは配列リテラル(`["events","detail",id]`、`["events","list"]`、`["me"]`)を使う。
+- 共有コード(`components/`, `hooks/`, `lib/`, `utils/`, `config/`)は feature / `app/` を import しない。2 つ目の feature が必要になってから共有へ昇格する。
+- barrel(`index.ts`)を作らない。ファイルを直接 import する。
+- 状態はサーバー状態 = TanStack Query、フォームは各コンポーネント。サーバー状態を `useState` や グローバルストアに複製しない。
+- 参加登録系の操作に楽観的更新はしない(空き判定はサーバーが行う)。成功・409・404 のあとは詳細を取り直す。
+- ボタンの出し分けは API が返す `permissions` で行い、ロールをフロントで再計算しない。
+- Tailwind のトークンは `styles/index.css`(`@theme`)で定義し、JSX に色を直書きしない。
+- ファイル名は kebab-case、コンポーネントは PascalCase の named export。
+- 一覧・データ表示は loading / error / empty の 3 状態を必ず扱う。
+- フォームは共有 Zod スキーマでクライアント検証し、サーバーの `details` を各欄に出す(`lib/form-errors.ts`)。
+- UI 文言は日本語。スマートフォン幅の左右余白は既存の `px-4` に合わせ、新しい値を作らない。
 
 ## Conventions
 
-- Add a feature: shared schema -> Prisma model + migration -> service -> controller -> route -> API test -> frontend feature -> page + route line. The README has the checklist.
-- Tests: backend in `backend/tests/*.api.test.ts` (real test DB, no mocking Prisma); frontend next to the component as `*.test.tsx` using `renderApp()` from `src/testing/render-app.tsx`.
-- Import order is enforced by `simple-import-sort`; `npm run lint -- --fix` fixes it.
-- Comments explain WHY (a business rule, a security reason), not what the code does.
-- Never commit `.env` files or secrets. `.env.example` and `.env.test` (no secrets) are committed.
-- Schema change = new migration (`npm run db:migrate`). Never edit an applied migration.
+- 機能追加の順: shared スキーマ → Prisma モデル + migration → service → controller → route → API テスト → frontend feature → ページ + ルート 1 行。
+- テスト: backend は `backend/tests/*.api.test.ts`(実 DB、Prisma はモックしない)。frontend はコンポーネントの隣に `*.test.tsx`、`src/testing/render-app.tsx` の `renderApp()` と `fixtures.ts` を使う。
+- import 順は `simple-import-sort` が強制(`npm run lint -- --fix` で直る)。
+- コメントは WHY(業務ルール・セキュリティ上の理由)を書く。何をしているかは書かない。コメントは日本語。
+- `.env` や秘密情報をコミットしない(`.env.example` と `.env.test` はコミット可)。
+- スキーマ変更は新しい migration(`npm run db:migrate`)。適用済みの migration は編集しない。
+- コミットメッセージは Conventional Commits(`feat(frontend): …`)。
 
 ## Gotchas
 
-- Prisma 7 does not read `.env` by itself: `prisma.config.ts` loads it. The datasource URL is not in `schema.prisma`.
-- Backend tests load `backend/.env.test` and run `prisma migrate deploy` in `tests/global-setup.ts`.
-- The `app_test` database is created by `docker/postgres-init/` only when the Docker volume is first created. If it's missing, run `docker compose down -v && npm run db:up` (this wipes dev data).
-- TypeScript 6: don't set `baseUrl`; the `@/*` alias uses `paths` only. Use `SubmitEvent` imported from `react` for form handlers.
+- Prisma 7 は `.env` を自分では読まない: `prisma.config.ts` が読む。接続 URL は `schema.prisma` に書かない。
+- backend テストは `backend/.env.test` を読み、`tests/global-setup.ts` で `prisma migrate deploy` を実行する。
+- `app_test` DB は Docker ボリュームの初回作成時にだけ `docker/postgres-init/` が作る。無い場合は `docker compose down -v && npm run db:up`(開発データは消える)。
+- TypeScript 6: `baseUrl` を設定しない。`@/*` エイリアスは `paths` のみ。フォームの submit は `react` の `SubmitEvent`。
+- 各 `tsconfig.json` が継承する `tsconfig.base.json` は Dockerfile でもコピーする(無いと Vite が tsconfig を読めない)。
+- Docker の frontend は backend の healthcheck が通ってから起動する(起動直後の `/api` 失敗を防ぐ)。
+- 日時: `datetime-local` の値は JST として扱い、送信時に `jstLocalToUtcIso()` で UTC にする。表示は `formatJst()`(曜日は日本語)。
 
 ## Prisma Schema
 
