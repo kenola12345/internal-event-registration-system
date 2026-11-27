@@ -79,7 +79,7 @@ describe("FeedbackForm (P-07)", () => {
     await userEvent.type(screen.getByLabelText("コメント"), "良い");
     expect(screen.getByText("残り 198 文字")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
-    expect(await screen.findByRole("heading", { name: "イベント詳細" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "社内勉強会" })).toBeInTheDocument();
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(post?.[1]?.body as string)).toEqual({
       rating: 4,
@@ -102,7 +102,7 @@ describe("FeedbackForm (P-07)", () => {
     expect(screen.getByLabelText("コメント")).toHaveValue("普通でした");
     await userEvent.click(screen.getByLabelText("5 点"));
     await userEvent.click(screen.getByRole("button", { name: "更新する" }));
-    expect(await screen.findByRole("heading", { name: "イベント詳細" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "社内勉強会" })).toBeInTheDocument();
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
     expect(JSON.parse(patch?.[1]?.body as string)).toMatchObject({
       rating: 5,
@@ -116,7 +116,7 @@ describe("FeedbackForm (P-07)", () => {
       [`GET /api/events/${eventId}`]: eventReply(),
       [`GET /api/events/${eventId}/feedbacks`]: list(null),
     });
-    expect(await screen.findByRole("heading", { name: "イベント詳細" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "社内勉強会" })).toBeInTheDocument();
     expect(await screen.findByText(/投稿できません/)).toBeInTheDocument();
   });
 });

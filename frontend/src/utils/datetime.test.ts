@@ -21,6 +21,10 @@ describe("datetime (JST 表示 / UTC 送信)", () => {
     expect(formatJst("2026-11-30T23:00:00.000Z", "yyyy/MM/dd HH:mm")).toBe("2026/12/01 08:00");
   });
 
+  it("曜日は日本語で表示する", () => {
+    expect(formatJst("2026-11-30T23:00:00.000Z", "M/d(E)")).toBe("12/1(火)");
+  });
+
   it("空欄は null(任意の日時項目)", () => {
     expect(jstLocalToUtcIsoOrNull("")).toBeNull();
     expect(jstLocalToUtcIsoOrNull("2026-12-01T10:00")).toBe("2026-12-01T01:00:00.000Z");

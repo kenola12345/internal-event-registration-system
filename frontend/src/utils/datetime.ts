@@ -1,3 +1,4 @@
+import { ja } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 /** 表示は常に JST。保存・送信は UTC(マニフェスト 7.5)。ブラウザの TZ に依存させない */
@@ -8,7 +9,7 @@ const LOCAL_PATTERN = "yyyy-MM-dd'T'HH:mm";
 
 /** UTC の ISO 文字列を JST で整形する。例: formatJst(iso, "M月d日(E) HH:mm") */
 export function formatJst(iso: string, pattern = "yyyy/MM/dd HH:mm"): string {
-  return formatInTimeZone(iso, TIME_ZONE, pattern);
+  return formatInTimeZone(iso, TIME_ZONE, pattern, { locale: ja });
 }
 
 /** `datetime-local` の値(JST の壁時計)を UTC の ISO 文字列にする。送信前に使う */

@@ -167,13 +167,13 @@
 - 依存: Phase 3〜8
 - 主な編集ファイル: `frontend/src/app/routes/event-detail-page.tsx`, `docs/screenshots/**`, `README.md`
 
-- [ ] 9-1 `app/routes/event-detail-page.tsx`(P-03): 日時変更バナー + EventHeader + EventInfo + 参加パネル/ボタン + ReviewSection を組み合わせる(4.3 のレイアウト)。403 / 404 は P-10 / P-11
-- [ ] 9-2 `event-detail-page.test.tsx`: 未参加 → 参加登録 → キャンセル(M-01)の流れ、満席でキャンセル待ちボタン、主催者には編集ボタン
-- [ ] 9-3 `npm run typecheck && npm run lint && npm run format:check && npm test` がすべて通ることを確認する
-- [ ] 9-4 スマートフォン幅(375px)で全ページを確認し、本文・注記が左右の端に詰まっていないか確認する(詰まっている場合は既存の余白 `px-4` に合わせる)
-- [ ] 9-5 `docker compose up -d` だけで全画面が動くことを、主要シナリオ(ログイン → 作成 → 登録 → 満席 → 待機 → キャンセルで繰り上げ → 開催後の出席マーク → フィードバック → マイページ → カテゴリ管理・レビュー非公開化)で通し確認する
-- [ ] 9-6 主要画面のスクリーンショットを `docs/screenshots/` に保存する(提出物)
-- [ ] 9-7 `README.md` の「現在、Docker で起動するのは db と backend」の注記を更新し、画面の起動方法を Docker のみにそろえる
+- [x] 9-1 `app/routes/event-detail-page.tsx`(P-03): 日時変更バナー + EventHeader + EventInfo + 参加パネル/ボタン + ReviewSection を組み合わせる(4.3 のレイアウト)。403 / 404 は P-10 / P-11
+- [x] 9-2 `event-detail-page.test.tsx`: 未参加 → 参加登録 → キャンセル(M-01)の流れ、満席でキャンセル待ちボタン、主催者には編集ボタン
+- [x] 9-3 `npm run typecheck && npm run lint && npm run format:check && npm test` がすべて通ることを確認する
+- [x] 9-4 スマートフォン幅(375px)で全ページを確認し、本文・注記が左右の端に詰まっていないか確認する(詰まっている場合は既存の余白 `px-4` に合わせる)
+- [x] 9-5 `docker compose up -d` だけで全画面が動くことを、主要シナリオ(ログイン → 作成 → 登録 → 満席 → 待機 → キャンセルで繰り上げ → 開催後の出席マーク → フィードバック → マイページ → カテゴリ管理・レビュー非公開化)で通し確認する
+- [x] 9-6 主要画面のスクリーンショットを `docs/screenshots/` に保存する(提出物)
+- [x] 9-7 `README.md` の「現在、Docker で起動するのは db と backend」の注記を更新し、画面の起動方法を Docker のみにそろえる
 
 ## 並列実装サマリー
 

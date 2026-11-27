@@ -35,19 +35,10 @@ docker compose up -d
 ```
 
 - `db`(PostgreSQL)が healthy になってから `backend` が起動し、マイグレーションの適用 → seed の投入 → API の起動を自動で行います。
+- 画面: http://localhost:5173(`frontend` は `backend` が healthy になってから起動し、Vite が `/api` を `backend` に転送します)
 - API: http://localhost:3000/api/health
 - 停止: `docker compose down`(データも消す場合は `docker compose down -v`)
-
-> 現在、Docker で起動するのは `db` と `backend` です。`frontend` のコンテナはフロントエンドの実装時に追加します。それまでは下の手順で画面を起動してください。
-
-### 画面を起動する
-
-```bash
-npm install
-npm run dev -w frontend
-```
-
-http://localhost:5173 を開きます(Vite が `/api` を http://localhost:3000 に転送します)。
+- ホスト側のポートが他のアプリと重なる場合は、ルートの `.env`(Git 管理外)で `POSTGRES_PORT` / `BACKEND_PORT` / `FRONTEND_PORT` を変更します。`CORS_ORIGIN` も画面のポートに合わせてください。
 
 ### seed ユーザー
 
