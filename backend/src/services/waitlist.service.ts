@@ -1,9 +1,16 @@
 import type { JoinWaitlistResult } from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
-import { lockEvent } from "../lib/event-lock.js";
-import { prisma } from "../lib/prisma.js";
 import { isUniqueViolation } from "../lib/prisma-errors.js";
+import { runInTransaction } from "../repositories/db.js";
+import { lockEvent } from "../repositories/event.repository.js";
+import { countRegistrations, findRegistrationId } from "../repositories/registration.repository.js";
+import {
+  deleteWaitlistEntry,
+  findMaxPosition,
+  findWaitlistEntryId,
+  insertWaitlistEntry,
+} from "../repositories/waitlist.repository.js";
 import { getEventDetail } from "./event-view.service.js";
 import type { Actor } from "./policies/event-policy.js";
 
@@ -15,7 +22,7 @@ import type { Actor } from "./policies/event-policy.js";
  */
 export async function joinWaitlist(actor: Actor, eventId: string): Promise<JoinWaitlistResult> {
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await runInTransaction(async (tx) => {
       const event = await lockEvent(tx, eventId);
 
       // 主催者は参加者とは別管理なので、自分のイベントには待機登録もできない(マニフェスト W1)
@@ -34,20 +41,14 @@ export async function joinWaitlist(actor: Actor, eventId: string): Promise<JoinW
       }
 
       // トランザクション(tx)は 1 本の接続を使うため、クエリは並列にせず順に実行する
-      const registration = await tx.registration.findUnique({
-        where: { eventId_userId: { eventId, userId: actor.id } },
-        select: { id: true },
-      });
-      const waitlistEntry = await tx.waitlistEntry.findUnique({
-        where: { eventId_userId: { eventId, userId: actor.id } },
-        select: { id: true },
-      });
+      const registration = await findRegistrationId(tx, eventId, actor.id);
+      const waitlistEntry = await findWaitlistEntryId(tx, eventId, actor.id);
       if (registration || waitlistEntry) {
         throw new AppError("ALREADY_REGISTERED", "既に参加登録またはキャンセル待ち中です");
       }
 
       // 空きがあるなら通常の参加登録をすべきなので、キャンセル待ちは満席時のみ(マニフェスト 3-6)
-      const registeredCount = await tx.registration.count({ where: { eventId } });
+      const registeredCount = await countRegistrations(tx, eventId);
       if (registeredCount < event.capacity) {
         throw new AppError(
           "SEATS_AVAILABLE",
@@ -56,14 +57,8 @@ export async function joinWaitlist(actor: Actor, eventId: string): Promise<JoinW
       }
 
       // position は「現在の最大 + 1」で採番し振り直さない。順位は position 昇順で数える(マニフェスト 3-6)
-      const max = await tx.waitlistEntry.aggregate({
-        where: { eventId },
-        _max: { position: true },
-      });
-      const entry = await tx.waitlistEntry.create({
-        data: { eventId, userId: actor.id, position: (max._max.position ?? 0) + 1 },
-        select: { id: true },
-      });
+      const maxPosition = await findMaxPosition(tx, eventId);
+      const entry = await insertWaitlistEntry(tx, eventId, actor.id, maxPosition + 1);
 
       return { waitlistEntryId: entry.id, event: await getEventDetail(actor, eventId, tx) };
     });
@@ -81,16 +76,13 @@ export async function joinWaitlist(actor: Actor, eventId: string): Promise<JoinW
  * 同時に起きた繰り上げと競合しないようイベント行をロックする(繰り上げ済みなら待機行は既に無く 404。マニフェスト W2)。
  */
 export async function leaveWaitlist(actor: Actor, eventId: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  await runInTransaction(async (tx) => {
     await lockEvent(tx, eventId);
 
-    const entry = await tx.waitlistEntry.findUnique({
-      where: { eventId_userId: { eventId, userId: actor.id } },
-      select: { id: true },
-    });
+    const entry = await findWaitlistEntryId(tx, eventId, actor.id);
     if (!entry) throw new AppError("NOT_FOUND", "キャンセル待ちが見つかりません");
 
     // 他の待機者の position は振り直さない。後ろの人の順位は position 昇順で数え直すことで繰り上がる(マニフェスト 3-6)
-    await tx.waitlistEntry.delete({ where: { id: entry.id } });
+    await deleteWaitlistEntry(tx, entry.id);
   });
 }

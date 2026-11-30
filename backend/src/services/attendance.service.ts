@@ -1,7 +1,12 @@
 import type { AttendanceResult, MarkAttendanceInput } from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
-import { prisma } from "../lib/prisma.js";
+import { defaultDb } from "../repositories/db.js";
+import { findActiveEvent } from "../repositories/event.repository.js";
+import {
+  findRegistrationInEvent,
+  updateAttendance,
+} from "../repositories/registration.repository.js";
 import { type Actor, assertCanManageEvent } from "./policies/event-policy.js";
 
 // 出席マーク(R5)の業務ルール。
@@ -14,10 +19,7 @@ export async function markAttendance(
   input: MarkAttendanceInput,
 ): Promise<AttendanceResult> {
   // 判定順はマニフェスト R5 のとおり: イベント 404 → 権限 403 → 開催前 400 → 登録 404
-  const event = await prisma.event.findFirst({
-    where: { id: eventId, deletedAt: null },
-    select: { organizerId: true, startsAt: true },
-  });
+  const event = await findActiveEvent(defaultDb, eventId);
   if (!event) throw new AppError("NOT_FOUND", "イベントが見つかりません");
   assertCanManageEvent(actor, event);
   const now = new Date();
@@ -26,22 +28,15 @@ export async function markAttendance(
     throw new AppError("EVENT_NOT_STARTED", "開催開始後に出席をマークできます");
   }
   // 別イベントの登録 ID を指定された場合も 404
-  const registration = await prisma.registration.findFirst({
-    where: { id: registrationId, eventId },
-    select: { id: true },
-  });
+  const registration = await findRegistrationInEvent(defaultDb, registrationId, eventId);
   if (!registration) throw new AppError("NOT_FOUND", "参加登録が見つかりません");
 
   // マークした日時と人を記録し、未マークに戻したら両方消す(マニフェスト 3-5)
   const isMarked = input.status !== "UNMARKED";
-  const updated = await prisma.registration.update({
-    where: { id: registration.id },
-    data: {
-      attendance: input.status,
-      attendanceMarkedAt: isMarked ? now : null,
-      attendanceMarkedById: isMarked ? actor.id : null,
-    },
-    select: { id: true, attendance: true, attendanceMarkedAt: true },
+  const updated = await updateAttendance(defaultDb, registration.id, {
+    attendance: input.status,
+    attendanceMarkedAt: isMarked ? now : null,
+    attendanceMarkedById: isMarked ? actor.id : null,
   });
   return {
     id: updated.id,

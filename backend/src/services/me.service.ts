@@ -1,7 +1,16 @@
 import type { AttendanceStatus, Category, MyEvents, MyStats } from "@template/shared";
 
-import { prisma } from "../lib/prisma.js";
-import { eventSummaryInclude, toCategory, toEventSummaries } from "./event-view.service.js";
+import { defaultDb } from "../repositories/db.js";
+import { findEventIdsWithFeedbackBy } from "../repositories/feedback.repository.js";
+import {
+  findOrganizedPast,
+  findOrganizingUpcoming,
+  findParticipationHistory,
+  findRegisteredUpcoming,
+  findStatsRegistrations,
+  findWaitlistedUpcoming,
+} from "../repositories/me.repository.js";
+import { toCategory, toEventSummaries } from "./event-view.service.js";
 import type { Actor } from "./policies/event-policy.js";
 
 // マイページ(M1・M2)のサービス。対象は常にログインユーザー本人で、論理削除済みイベントは全区分から除外する。
@@ -14,38 +23,14 @@ const HISTORY_LIMIT = 50;
 /** M1 マイイベント: 主催予定・主催済み・参加予定・キャンセル待ち・参加履歴を返す */
 export async function getMyEvents(actor: Actor): Promise<MyEvents> {
   const now = new Date();
-  const upcoming = { deletedAt: null, startsAt: { gte: now } };
-  const started = { deletedAt: null, startsAt: { lt: now } };
 
   const [organizingRows, organizedPastRows, registeredRows, waitlistedRows, historyRows] =
     await Promise.all([
-      prisma.event.findMany({
-        where: { ...upcoming, organizerId: actor.id },
-        include: eventSummaryInclude,
-        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-      }),
-      prisma.event.findMany({
-        where: { ...started, organizerId: actor.id },
-        include: eventSummaryInclude,
-        orderBy: [{ startsAt: "desc" }, { id: "asc" }],
-        take: ORGANIZED_PAST_LIMIT,
-      }),
-      prisma.event.findMany({
-        where: { ...upcoming, registrations: { some: { userId: actor.id } } },
-        include: eventSummaryInclude,
-        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-      }),
-      prisma.event.findMany({
-        where: { ...upcoming, waitlistEntries: { some: { userId: actor.id } } },
-        include: eventSummaryInclude,
-        orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-      }),
-      prisma.registration.findMany({
-        where: { userId: actor.id, event: started },
-        include: { event: { include: eventSummaryInclude } },
-        orderBy: [{ event: { startsAt: "desc" } }, { id: "asc" }],
-        take: HISTORY_LIMIT,
-      }),
+      findOrganizingUpcoming(defaultDb, actor.id, now),
+      findOrganizedPast(defaultDb, actor.id, now, ORGANIZED_PAST_LIMIT),
+      findRegisteredUpcoming(defaultDb, actor.id, now),
+      findWaitlistedUpcoming(defaultDb, actor.id, now),
+      findParticipationHistory(defaultDb, actor.id, now, HISTORY_LIMIT),
     ]);
 
   const historyEventIds = historyRows.map((registration) => registration.eventId);
@@ -60,14 +45,11 @@ export async function getMyEvents(actor: Actor): Promise<MyEvents> {
         actor,
         historyRows.map((registration) => registration.event),
       ),
-      prisma.feedback.findMany({
-        where: { userId: actor.id, eventId: { in: historyEventIds } },
-        select: { eventId: true },
-      }),
+      findEventIdsWithFeedbackBy(defaultDb, actor.id, historyEventIds),
     ]);
 
   // 非公開にされたレビューも本人の投稿なので hasFeedback に含める(編集リンクの表示判定に使うため)
-  const feedbackEventIds = new Set(feedbacks.map((feedback) => feedback.eventId));
+  const feedbackEventIds = new Set(feedbacks);
   const history = historySummaries.map((summary, index) => ({
     ...summary,
     attendance: historyRows[index]?.attendance ?? "UNMARKED",
@@ -81,10 +63,7 @@ export async function getMyEvents(actor: Actor): Promise<MyEvents> {
 export async function getMyStats(actor: Actor): Promise<MyStats> {
   // 母集団は開催開始済み・未削除イベントの自分の参加確定行(マニフェスト 3-5)。
   // 主催者は参加登録を持たないので、主催イベントは自然に含まれない
-  const rows = await prisma.registration.findMany({
-    where: { userId: actor.id, event: { deletedAt: null, startsAt: { lte: new Date() } } },
-    select: { attendance: true, event: { select: { category: true } } },
-  });
+  const rows = await findStatsRegistrations(defaultDb, actor.id, new Date());
 
   const counts: Record<AttendanceStatus, number> = { PRESENT: 0, ABSENT: 0, UNMARKED: 0 };
   const byCategoryId = new Map<string, { category: Category; count: number }>();

@@ -1,6 +1,13 @@
-import type { Event, Prisma, PromotionTrigger } from "@prisma/client";
-
 import { logger } from "../lib/logger.js";
+import type { Db } from "../repositories/db.js";
+import type { EventRow } from "../repositories/event.repository.js";
+import { insertRegistration } from "../repositories/registration.repository.js";
+import {
+  deleteWaitlistEntry,
+  findWaitlistHead,
+  insertPromotion,
+  type PromotionTrigger,
+} from "../repositories/waitlist.repository.js";
 
 // キャンセル待ちの自動繰り上げ。本人キャンセル(R2)・強制キャンセル(R4)・定員増加(E4)が共通で使う。
 
@@ -27,31 +34,25 @@ type PromoteOptions = {
  * 開催開始後は繰り上げない(マニフェスト 3-6)。ログは出さないので、コミット後に logPromotions() を呼ぶ。
  */
 export async function promoteWaiters(
-  tx: Prisma.TransactionClient,
-  event: Pick<Event, "id" | "startsAt">,
+  tx: Db,
+  event: Pick<EventRow, "id" | "startsAt">,
   { count, trigger, vacatedByUserId }: PromoteOptions,
 ): Promise<Promotion[]> {
   if (count <= 0 || new Date() >= event.startsAt) return [];
 
-  const waiters = await tx.waitlistEntry.findMany({
-    where: { eventId: event.id },
-    orderBy: { position: "asc" },
-    take: count,
-  });
+  const waiters = await findWaitlistHead(tx, event.id, count);
 
   const promotions: Promotion[] = [];
   for (const waiter of waiters) {
-    await tx.registration.create({ data: { eventId: event.id, userId: waiter.userId } });
-    await tx.waitlistEntry.delete({ where: { id: waiter.id } });
+    await insertRegistration(tx, event.id, waiter.userId);
+    await deleteWaitlistEntry(tx, waiter.id);
     // 将来の通知機能のため、いつ・誰が・誰の空きで繰り上がったかを残す(追記のみ)
-    await tx.waitlistPromotion.create({
-      data: {
-        eventId: event.id,
-        promotedUserId: waiter.userId,
-        vacatedByUserId,
-        trigger,
-        waitlistPosition: waiter.position,
-      },
+    await insertPromotion(tx, {
+      eventId: event.id,
+      promotedUserId: waiter.userId,
+      vacatedByUserId,
+      trigger,
+      waitlistPosition: waiter.position,
     });
     promotions.push({
       eventId: event.id,

@@ -1,9 +1,18 @@
 import type { EventRegistrations, RegisterResult } from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
-import { lockEvent } from "../lib/event-lock.js";
-import { prisma } from "../lib/prisma.js";
 import { isUniqueViolation } from "../lib/prisma-errors.js";
+import { defaultDb, runInTransaction } from "../repositories/db.js";
+import { findActiveEvent, lockEvent } from "../repositories/event.repository.js";
+import {
+  countRegistrations,
+  deleteRegistration,
+  findRegistrationId,
+  findRegistrationInEvent,
+  insertRegistration,
+  listRegistrationsWithUser,
+} from "../repositories/registration.repository.js";
+import { findWaitlistEntryId, listWaitlistWithUser } from "../repositories/waitlist.repository.js";
 import { getEventDetail } from "./event-view.service.js";
 import { type Actor, assertCanManageEvent } from "./policies/event-policy.js";
 import { logPromotions, promoteWaiters } from "./waitlist-promotion.service.js";
@@ -13,7 +22,7 @@ import { logPromotions, promoteWaiters } from "./waitlist-promotion.service.js";
 /** R1 ログインユーザー自身をイベントの参加確定者として登録し、登録後のイベント詳細を返す */
 export async function register(actor: Actor, eventId: string): Promise<RegisterResult> {
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await runInTransaction(async (tx) => {
       // 空き 1 席への同時登録で定員を超えないよう、最初にイベント行をロックして直列化する(マニフェスト 3-6)
       const event = await lockEvent(tx, eventId);
 
@@ -28,26 +37,17 @@ export async function register(actor: Actor, eventId: string): Promise<RegisterR
         throw new AppError("REGISTRATION_CLOSED", "登録の受付は終了しています");
       }
       // トランザクションは 1 接続なので、クエリは並列にせず順に実行する
-      const registration = await tx.registration.findUnique({
-        where: { eventId_userId: { eventId, userId: actor.id } },
-        select: { id: true },
-      });
-      const waitlistEntry = await tx.waitlistEntry.findUnique({
-        where: { eventId_userId: { eventId, userId: actor.id } },
-        select: { id: true },
-      });
+      const registration = await findRegistrationId(tx, eventId, actor.id);
+      const waitlistEntry = await findWaitlistEntryId(tx, eventId, actor.id);
       if (registration || waitlistEntry) {
         throw new AppError("ALREADY_REGISTERED", "既に参加登録またはキャンセル待ち中です");
       }
-      const registeredCount = await tx.registration.count({ where: { eventId } });
+      const registeredCount = await countRegistrations(tx, eventId);
       if (registeredCount >= event.capacity) {
         throw new AppError("EVENT_FULL", "定員に達しています");
       }
 
-      const created = await tx.registration.create({
-        data: { eventId, userId: actor.id },
-        select: { id: true },
-      });
+      const created = await insertRegistration(tx, eventId, actor.id);
       // 更新直後の状態(myStatus・空き数・permissions)を返すため、同じ tx で詳細を組み立てる
       return { registrationId: created.id, event: await getEventDetail(actor, eventId, tx) };
     });
@@ -63,19 +63,16 @@ export async function register(actor: Actor, eventId: string): Promise<RegisterR
 /** R2 ログインユーザー自身の参加登録をキャンセルし、開催前なら先頭の待機者を繰り上げる */
 export async function cancelOwnRegistration(actor: Actor, eventId: string): Promise<void> {
   // 削除と繰り上げを 1 トランザクションにして、繰り上げの欠落・二重繰り上げを防ぐ(マニフェスト 3-6)
-  const promotions = await prisma.$transaction(async (tx) => {
+  const promotions = await runInTransaction(async (tx) => {
     const event = await lockEvent(tx, eventId);
-    const registration = await tx.registration.findUnique({
-      where: { eventId_userId: { eventId, userId: actor.id } },
-      select: { id: true },
-    });
+    const registration = await findRegistrationId(tx, eventId, actor.id);
     if (!registration) throw new AppError("NOT_FOUND", "参加登録が見つかりません");
     // キャンセル期限の実効値は cancelDeadline ?? startsAt。期限後は admin の強制キャンセルのみ(マニフェスト 3-3)
     if (new Date() >= (event.cancelDeadline ?? event.startsAt)) {
       throw new AppError("CANCEL_DEADLINE_PASSED", "キャンセル期限を過ぎています");
     }
     // キャンセルは参加履歴ではないため物理削除する(マニフェスト 3-3)
-    await tx.registration.delete({ where: { id: registration.id } });
+    await deleteRegistration(tx, registration.id);
     return promoteWaiters(tx, event, {
       count: 1,
       trigger: "CANCELLATION",
@@ -91,27 +88,15 @@ export async function listEventRegistrations(
   actor: Actor,
   eventId: string,
 ): Promise<EventRegistrations> {
-  const event = await prisma.event.findFirst({
-    where: { id: eventId, deletedAt: null },
-    select: { organizerId: true },
-  });
+  const event = await findActiveEvent(defaultDb, eventId);
   if (!event) throw new AppError("NOT_FOUND", "イベントが見つかりません");
   // 主催者または admin のみ。イベント自体は公開されているので 403(マニフェスト 2.5)
   assertCanManageEvent(actor, event);
 
-  const user = { select: { id: true, name: true } } as const;
   const [registrations, waitlist] = await Promise.all([
-    // 登録順(同時刻は id で安定させる)。主催者は参加確定行を持たないので含まれない
-    prisma.registration.findMany({
-      where: { eventId },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      include: { user },
-    }),
-    prisma.waitlistEntry.findMany({
-      where: { eventId },
-      orderBy: { position: "asc" },
-      include: { user },
-    }),
+    // 主催者は参加確定行を持たないので含まれない
+    listRegistrationsWithUser(defaultDb, eventId),
+    listWaitlistWithUser(defaultDb, eventId),
   ]);
 
   const summary = { present: 0, absent: 0, unmarked: 0 };
@@ -145,16 +130,13 @@ export async function forceCancelRegistration(
   eventId: string,
   registrationId: string,
 ): Promise<void> {
-  const promotions = await prisma.$transaction(async (tx) => {
+  const promotions = await runInTransaction(async (tx) => {
     const event = await lockEvent(tx, eventId);
     // 別イベントの登録 ID を指定された場合も、存在しない扱いで 404(マニフェスト R4)
-    const registration = await tx.registration.findFirst({
-      where: { id: registrationId, eventId },
-      select: { id: true, userId: true },
-    });
+    const registration = await findRegistrationInEvent(tx, registrationId, eventId);
     if (!registration) throw new AppError("NOT_FOUND", "参加登録が見つかりません");
     // admin の強制キャンセルはキャンセル期限を無視する(マニフェスト 3-3)
-    await tx.registration.delete({ where: { id: registration.id } });
+    await deleteRegistration(tx, registration.id);
     // 空きを作ったのはキャンセルされた参加者。開催開始後は promoteWaiters 側で繰り上げない(マニフェスト 3-6)
     return promoteWaiters(tx, event, {
       count: 1,

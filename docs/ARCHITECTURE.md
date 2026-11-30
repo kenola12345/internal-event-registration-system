@@ -38,7 +38,7 @@ Source: [TkDodo, Effective React Query Keys](https://tkdodo.eu/blog/effective-re
 Source: [Bulletproof Node.js project architecture](https://dev.to/santypk4/bulletproof-node-js-project-architecture-4epf) (3-layer architecture), plus common Express layering guidance.
 
 ```
-routes -> middleware -> controllers -> services -> Prisma
+routes -> middleware -> controllers -> services -> repositories -> Prisma
 ```
 
 | Layer       | Responsibility                                             | Must not                            |
@@ -46,9 +46,10 @@ routes -> middleware -> controllers -> services -> Prisma
 | routes      | Map URL + method to middleware and a controller            | Contain logic                       |
 | middleware  | Cross-cutting: validation, authentication, rate limits     | Know about specific features        |
 | controllers | Read validated input, call a service, shape the HTTP reply | Query the DB or hold business rules |
-| services    | Business rules and data access                             | Touch `req`, `res`, status codes    |
+| services    | Business rules, authorization, transaction boundaries      | Touch `req`, `res`, status codes, or Prisma directly |
+| repositories | Prisma queries only, each taking a `Db` (shared client or a transaction `tx`) | Decide business rules |
 
-Why: services that don't know about HTTP can be reused by jobs, scripts and tests, and controller tests don't need to mock `req`/`res`.
+Why: services that don't know about HTTP can be reused by jobs, scripts and tests, and controller tests don't need to mock `req`/`res`. Keeping queries in repositories means a service reads as a list of business rules, and `include`/`select` shapes live next to the query that needs them. Services own the transaction boundary (`runInTransaction`) and pass the `tx` down, so one business operation still commits or rolls back as a unit.
 
 Other decisions:
 

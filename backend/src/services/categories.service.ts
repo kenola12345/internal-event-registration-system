@@ -7,8 +7,18 @@ import type {
 } from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
-import { prisma } from "../lib/prisma.js";
 import { isForeignKeyViolation, isUniqueViolation } from "../lib/prisma-errors.js";
+import {
+  deleteCategoryById,
+  findActiveCategories,
+  findAllCategoriesWithUsage,
+  findCategoryById,
+  findCategoryIdsByLowerName,
+  insertCategory,
+  updateCategoryById,
+} from "../repositories/category.repository.js";
+import { defaultDb } from "../repositories/db.js";
+import { countEventsInCategory } from "../repositories/event.repository.js";
 import { toCategory } from "./event-view.service.js";
 
 // カテゴリ(C1〜C4)のビジネスルール(マニフェスト 3-4)
@@ -27,17 +37,15 @@ function rethrowNameTaken(error: unknown): never {
  * DB の lower(name) 一意インデックスと同じ比較にするため、lower() で比べる。
  */
 async function assertNameAvailable(name: string, excludeId?: string): Promise<void> {
-  const rows = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT id FROM categories WHERE lower(name) = lower(${name})
-  `;
-  if (rows.some((row) => row.id !== excludeId)) {
+  const ids = await findCategoryIdsByLowerName(defaultDb, name);
+  if (ids.some((id) => id !== excludeId)) {
     throw new AppError("CATEGORY_NAME_TAKEN", NAME_TAKEN_MESSAGE);
   }
 }
 
 /** カテゴリを取得する。無ければ NOT_FOUND */
 async function findCategoryOrThrow(categoryId: string) {
-  const row = await prisma.category.findUnique({ where: { id: categoryId } });
+  const row = await findCategoryById(defaultDb, categoryId);
   if (!row) throw new AppError("NOT_FOUND", "カテゴリが見つかりません");
   return row;
 }
@@ -51,18 +59,13 @@ export async function listCategories(
   role: UserRole,
   includeInactive: boolean,
 ): Promise<CategoryWithUsage[]> {
-  const orderBy = [{ sortOrder: "asc" as const }, { name: "asc" as const }];
-
   if (role === "ADMIN" && includeInactive) {
     // _count はリレーションを素直に数えるので、論理削除済みイベントも含まれる(削除可否の判定と一致させる)
-    const rows = await prisma.category.findMany({
-      orderBy,
-      include: { _count: { select: { events: true } } },
-    });
+    const rows = await findAllCategoriesWithUsage(defaultDb);
     return rows.map((row) => ({ ...toCategory(row), eventCount: row._count.events }));
   }
 
-  const rows = await prisma.category.findMany({ where: { isActive: true }, orderBy });
+  const rows = await findActiveCategories(defaultDb);
   return rows.map(toCategory);
 }
 
@@ -70,8 +73,10 @@ export async function listCategories(
 export async function createCategory(input: CreateCategoryInput): Promise<Category> {
   await assertNameAvailable(input.name);
   try {
-    const row = await prisma.category.create({
-      data: { name: input.name, sortOrder: input.sortOrder, isActive: true },
+    const row = await insertCategory(defaultDb, {
+      name: input.name,
+      sortOrder: input.sortOrder,
+      isActive: true,
     });
     return toCategory(row);
   } catch (error) {
@@ -91,7 +96,7 @@ export async function updateCategory(
   await findCategoryOrThrow(categoryId);
   if (input.name !== undefined) await assertNameAvailable(input.name, categoryId);
   try {
-    const row = await prisma.category.update({ where: { id: categoryId }, data: input });
+    const row = await updateCategoryById(defaultDb, categoryId, input);
     return toCategory(row);
   } catch (error) {
     rethrowNameTaken(error);
@@ -115,14 +120,14 @@ function categoryInUse(count: number | null): AppError {
 export async function deleteCategory(categoryId: string): Promise<void> {
   await findCategoryOrThrow(categoryId);
   // deletedAt で絞らない: 論理削除済みイベントも数える
-  const count = await prisma.event.count({ where: { categoryId } });
+  const count = await countEventsInCategory(defaultDb, categoryId);
   if (count > 0) throw categoryInUse(count);
   try {
-    await prisma.category.delete({ where: { id: categoryId } });
+    await deleteCategoryById(defaultDb, categoryId);
   } catch (error) {
     // 判定と削除の間にイベントが作られた場合は外部キー(ON DELETE RESTRICT)違反になる
     if (isForeignKeyViolation(error)) {
-      throw categoryInUse(await prisma.event.count({ where: { categoryId } }));
+      throw categoryInUse(await countEventsInCategory(defaultDb, categoryId));
     }
     throw error;
   }

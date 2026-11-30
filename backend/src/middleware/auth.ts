@@ -2,7 +2,8 @@ import type { Request, RequestHandler } from "express";
 
 import { AppError } from "../errors/AppError.js";
 import { verifyToken } from "../lib/jwt.js";
-import { prisma } from "../lib/prisma.js";
+import { defaultDb } from "../repositories/db.js";
+import { findUserRoleById } from "../repositories/user.repository.js";
 import type { Actor } from "../services/policies/event-policy.js";
 
 export const AUTH_COOKIE = "token";
@@ -25,10 +26,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   const payload = typeof token === "string" ? verifyToken(token) : null;
   if (!payload) throw new AppError("UNAUTHENTICATED", "Please log in");
 
-  const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-    select: { id: true, role: true },
-  });
+  const user = await findUserRoleById(defaultDb, payload.userId);
   if (!user) throw new AppError("UNAUTHENTICATED", "Please log in");
 
   req.user = user;

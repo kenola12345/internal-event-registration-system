@@ -1,4 +1,3 @@
-import type { Category as CategoryRow, Prisma, Registration } from "@prisma/client";
 import type {
   Category,
   EventDetail,
@@ -8,23 +7,19 @@ import type {
 } from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
-import { prisma } from "../lib/prisma.js";
+import { type CategoryRow } from "../repositories/category.repository.js";
+import { type Db, defaultDb } from "../repositories/db.js";
+import { type EventSummaryRow, findEventDetailRow } from "../repositories/event.repository.js";
+import { aggregateVisibleRatings, findFeedbackIdOf } from "../repositories/feedback.repository.js";
+import {
+  findRegisteredEventIds,
+  type RegistrationRow,
+} from "../repositories/registration.repository.js";
+import { countWaitlistAhead, findWaitlistEntriesOf } from "../repositories/waitlist.repository.js";
 import { type Actor, canManageEvent } from "./policies/event-policy.js";
 
 // イベントを API の形(EventSummary / EventDetail)に組み立てる共通サービス。
 // 一覧・詳細・参加登録・待機・マイページの各 API が同じ形を返すよう、ここに集約する。
-
-type Db = Prisma.TransactionClient;
-
-/** EventSummary の組み立てに必要な関連(一覧・マイページのクエリでも使う) */
-export const eventSummaryInclude = {
-  category: true,
-  organizer: { select: { id: true, name: true } },
-  tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
-  _count: { select: { registrations: true, waitlistEntries: true } },
-} satisfies Prisma.EventInclude;
-
-export type EventSummaryRow = Prisma.EventGetPayload<{ include: typeof eventSummaryInclude }>;
 
 /** カテゴリ行 → API の形 */
 export function toCategory(row: CategoryRow): Category {
@@ -36,7 +31,7 @@ export function toCategory(row: CategoryRow): Category {
  * 自分より小さい position の件数 + 1 が表示上の順位になる(マニフェスト 3-6)。
  */
 export async function waitlistRank(db: Db, eventId: string, position: number): Promise<number> {
-  const ahead = await db.waitlistEntry.count({ where: { eventId, position: { lt: position } } });
+  const ahead = await countWaitlistAhead(db, eventId, position);
   return ahead + 1;
 }
 
@@ -48,15 +43,9 @@ async function loadMyStatuses(
 ): Promise<Map<string, MyEventStatus>> {
   const eventIds = rows.map((row) => row.id);
   // トランザクション(tx)は 1 本の接続を使うため、クエリは並列にせず順に実行する
-  const registrations = await db.registration.findMany({
-    where: { userId: actor.id, eventId: { in: eventIds } },
-    select: { eventId: true },
-  });
-  const waitlistEntries = await db.waitlistEntry.findMany({
-    where: { userId: actor.id, eventId: { in: eventIds } },
-    select: { eventId: true, position: true },
-  });
-  const registered = new Set(registrations.map((r) => r.eventId));
+  const registeredEventIds = await findRegisteredEventIds(db, actor.id, eventIds);
+  const waitlistEntries = await findWaitlistEntriesOf(db, actor.id, eventIds);
+  const registered = new Set(registeredEventIds);
   const ranks = new Map<string, number>();
   for (const entry of waitlistEntries) {
     ranks.set(entry.eventId, await waitlistRank(db, entry.eventId, entry.position));
@@ -97,7 +86,7 @@ function toSummary(row: EventSummaryRow, myStatus: MyEventStatus): EventSummary 
 export async function toEventSummaries(
   actor: Actor,
   rows: EventSummaryRow[],
-  db: Db = prisma,
+  db: Db = defaultDb,
 ): Promise<EventSummary[]> {
   const statuses = await loadMyStatuses(db, actor, rows);
   return rows.map((row) => toSummary(row, statuses.get(row.id) ?? { kind: "NONE" }));
@@ -115,7 +104,7 @@ type PermissionInput = {
   };
   registeredCount: number;
   myStatus: MyEventStatus;
-  myRegistration: Pick<Registration, "attendance"> | undefined;
+  myRegistration: Pick<RegistrationRow, "attendance"> | undefined;
   hasFeedback: boolean;
   now: Date;
 };
@@ -163,32 +152,16 @@ function roundAverage(average: number | null): number | null {
 export async function getEventDetail(
   actor: Actor,
   eventId: string,
-  db: Db = prisma,
+  db: Db = defaultDb,
 ): Promise<EventDetail> {
-  const row = await db.event.findFirst({
-    where: { id: eventId, deletedAt: null },
-    include: {
-      ...eventSummaryInclude,
-      registrations: {
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        include: { user: { select: { id: true, name: true } } },
-      },
-    },
-  });
+  const row = await findEventDetailRow(db, eventId);
   if (!row) throw new AppError("NOT_FOUND", "イベントが見つかりません");
 
   // トランザクション(tx)は 1 本の接続を使うため、クエリは並列にせず順に実行する
   const statuses = await loadMyStatuses(db, actor, [row]);
   // 非公開レビューは平均・件数から除外する(マニフェスト 3-7)
-  const rating = await db.feedback.aggregate({
-    where: { eventId, isHidden: false },
-    _avg: { rating: true },
-    _count: true,
-  });
-  const myFeedback = await db.feedback.findUnique({
-    where: { eventId_userId: { eventId, userId: actor.id } },
-    select: { id: true },
-  });
+  const rating = await aggregateVisibleRatings(db, eventId);
+  const myFeedback = await findFeedbackIdOf(db, eventId, actor.id);
   const myStatus = statuses.get(row.id) ?? { kind: "NONE" };
   const summary = toSummary(row, myStatus);
 
@@ -199,7 +172,7 @@ export async function getEventDetail(
     cancelDeadline: row.cancelDeadline?.toISOString() ?? null,
     scheduleChangedAt: row.scheduleChangedAt?.toISOString() ?? null,
     participants: row.registrations.map((registration) => registration.user),
-    rating: { average: roundAverage(rating._avg.rating), count: rating._count },
+    rating: { average: roundAverage(rating.average), count: rating.count },
     permissions: computePermissions({
       actor,
       event: row,

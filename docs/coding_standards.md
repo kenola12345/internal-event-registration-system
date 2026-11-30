@@ -379,19 +379,21 @@ backend/src/
 ├── controllers/            # <resource>.controller.ts
 ├── services/               # <resource>.service.ts
 │   └── policies/event-policy.ts
-├── lib/                    # prisma, jwt, password, logger, tag-normalize, event-lock
+├── repositories/           # <resource>.repository.ts(Prisma クエリだけ)、db.ts(Db 型・runInTransaction)
+├── lib/                    # prisma, jwt, password, logger, tag-normalize
 └── errors/AppError.ts
 ```
 
 ### 3.2 レイヤードアーキテクチャ
 
-リクエストの流れ: **routes → middleware(`validate`, `requireAuth`, `requireRole`)→ controllers → services → Prisma**。
+リクエストの流れ: **routes → middleware(`validate`, `requireAuth`, `requireRole`)→ controllers → services → repositories → Prisma**。
 
 | 層 | 責務 | やってはいけないこと |
 |---|---|---|
 | routes | URL・メソッドとミドルウェア・コントローラの対応付け | ロジックを書く |
 | controllers | `getValidated()` で入力を読み、サービスを呼び、`{ data }` を返す | Prisma を使う、業務ルールを書く、try/catch |
-| services | 業務ルール、権限判定(`event-policy`)、Prisma クエリ、トランザクション | `req` / `res`・ステータスコードを扱う |
+| services | 業務ルール、権限判定(`event-policy`)、トランザクション境界(`runInTransaction`)、行 → API の形への変換 | `req` / `res`・ステータスコードを扱う、Prisma クライアントを直接使う |
+| repositories | Prisma クエリ(`Db` を第 1 引数に受け取る)、`include` / `select` の定義 | 業務ルールの判断、`req` / `res` を扱う |
 
 ```ts
 // ❌ Bad: コントローラに業務ルールと Prisma、try/catch
@@ -677,9 +679,9 @@ if (next) await prisma.registration.create({ data: { eventId, userId: next.userI
 ```
 
 ```ts
-// ✅ Good: lib/event-lock.ts
+// ✅ Good: repositories/event.repository.ts
 /** イベント行をロックして返す。無い・論理削除済みなら NOT_FOUND */
-export async function lockEvent(tx: Prisma.TransactionClient, eventId: string) {
+export async function lockEvent(tx: Db, eventId: string) {
   // タグ付きテンプレートなので eventId はパラメータとして渡る(SQL インジェクションにならない)
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM events WHERE id = ${eventId} AND deleted_at IS NULL FOR UPDATE`;
@@ -1081,7 +1083,7 @@ res.json({ data: toUser(user) });
 - [ ] 色を直書きしていない。`dangerouslySetInnerHTML` を使っていない
 
 ### バックエンド
-- [ ] routes / controllers / services の責務を守っている(コントローラに Prisma・業務ルール・try/catch がない)
+- [ ] routes / controllers / services / repositories の責務を守っている(コントローラに Prisma・業務ルール・try/catch がない。サービスに Prisma クエリがない。リポジトリに業務判断がない)
 - [ ] 公開ルート以外に `requireAuth`、admin 専用に `requireRole("ADMIN")` がある
 - [ ] イベント単位の権限は `event-policy.ts` を通している
 - [ ] 全入力(params / query / body)に `validate()` がある

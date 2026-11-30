@@ -90,5 +90,34 @@ export default tseslint.config(
       ],
     },
   },
+  // ---------------------------------------------------------------------------
+  // Backend: Prisma へ触れてよいのは repositories/ だけ(services は repositories 経由)
+  // ---------------------------------------------------------------------------
+  {
+    files: ["backend/src/services/**/*.ts", "backend/src/controllers/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/lib/prisma.js", "**/lib/prisma"],
+              message:
+                "Use a repository (src/repositories/) instead of the Prisma client. Start transactions with runInTransaction().",
+            },
+          ],
+          paths: [
+            {
+              name: "@prisma/client",
+              importNames: ["PrismaClient", "Prisma"],
+              allowTypeImports: true,
+              message: "Only repositories use Prisma values. Type-only imports are fine.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 );

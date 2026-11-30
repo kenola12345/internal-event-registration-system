@@ -36,11 +36,12 @@ npm run format
 
 ## Architecture rules
 
-**Backend のリクエストの流れ:** `routes/` → middleware(`validate`, `requireAuth`)→ `controllers/` → `services/` → Prisma。
+**Backend のリクエストの流れ:** `routes/` → middleware(`validate`, `requireAuth`)→ `controllers/` → `services/` → `repositories/` → Prisma。
 
 - `routes/`: URL とミドルウェアだけ。新しいルーターは `routes/index.ts` に登録する。
 - `controllers/`: HTTP のみ。入力は `getValidated(req, part, schema)`、ユーザーは `currentUser(req)`、結果は `{ data }` で返す。Prisma・業務ルールを書かない。
-- `services/`: 業務ルールと Prisma。`req` / `res` に触れない。想定内の失敗は `AppError`。
+- `services/`: 業務ルール・権限判定・トランザクション境界(`runInTransaction`)。`req` / `res` にも Prisma クライアントにも触れない。想定内の失敗は `AppError`。
+- `repositories/`: Prisma クエリだけ(`<resource>.repository.ts`)。第 1 引数に `Db`(`defaultDb` か、トランザクション内の `tx`)を受け取り、業務ルールの判断はしない。`lockEvent`(`FOR UPDATE`)もここ。
 - 環境変数は `config/env.ts` 経由のみ。他で `process.env` を読まない。
 - Express 5 は rejected promise をエラーハンドラへ渡す: コントローラに try/catch を書かない。
 - 入力は **すべて** Zod で検証する(`validate({ params, query, body })`)。スキーマは `shared/`。
