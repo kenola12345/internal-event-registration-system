@@ -27,6 +27,7 @@ npm run db:migrate                     # prisma migrate dev
 npm run db:seed                        # admin / alice / bob / carol / dave / erin @example.com, password123
 npm run dev                            # API :3000 + 画面 :5173(Vite が /api を転送)
 npm test                               # backend(Supertest, DB app_test)+ frontend(Vitest)
+npm run e2e                            # Playwright E2E(docker compose up -d 済みの画面 :5173 に対して。E2E_BASE_URL で変更)
 npm run typecheck && npm run lint && npm run format:check
 npm run format
 ```

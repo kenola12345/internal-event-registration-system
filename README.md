@@ -75,6 +75,7 @@ npm run dev                            # API :3000 + Web :5173
 | ----------------------------------- | -------------------------------------------------------------- |
 | `npm run dev`                       | API + 画面(ホットリロード)                                     |
 | `npm test`                          | バックエンドの API テスト + フロントエンドのテスト             |
+| `npm run e2e`                       | ブラウザ E2E(起動中の画面に対して実行。下記参照)               |
 | `npm run typecheck`                 | 全ワークスペースの型チェック                                   |
 | `npm run lint` / `npm run format`   | ESLint / Prettier                                              |
 | `npm run db:up` / `npm run db:down` | PostgreSQL の起動 / 停止                                       |
@@ -104,3 +105,14 @@ npm run dev                            # API :3000 + Web :5173
 ## CI
 
 GitHub Actions(`.github/workflows/ci.yml`)が push のたびに lint・フォーマット・型チェック・テストを実行します。
+
+## E2E テスト(Playwright)
+
+`docker compose up -d` で起動した画面に対して、`e2e/` のシナリオ(キャンセル待ちの繰り上がり・レビューの非公開化・ログアウト)を実行します。シードのデータを前提にするので、起動直後の状態で実行してください。
+
+```bash
+npx playwright install chromium   # 初回のみ
+npm run e2e
+```
+
+画面のポートを変えている場合は `E2E_BASE_URL=http://localhost:5174 npm run e2e`。取得済みのブラウザを使うときは `E2E_CHROMIUM_PATH` に実行ファイルのパスを指定します。
