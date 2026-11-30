@@ -1971,8 +1971,11 @@ npm workspaces のモノレポ(既存テンプレートを土台にする)。Pri
 │   │   ├── controllers/            # routes と同名の *.controller.ts(HTTP のみ)
 │   │   ├── services/               # events, registrations(登録・キャンセル・繰り上げ),
 │   │   │   │                       # waitlist, attendance, feedbacks, categories, tags, me, auth
+│   │   │   │                       # 業務ルール・権限判定・トランザクション境界(Prisma には触れない)
 │   │   │   └── policies/event-policy.ts   # 主催者 or admin の判定を集約
-│   │   ├── lib/                    # prisma, jwt, password, logger, tag-normalize, event-lock
+│   │   ├── repositories/           # <resource>.repository.ts(Prisma クエリだけ。第 1 引数に Db)
+│   │   │                           # db.ts(Db 型・runInTransaction)、event.repository.ts の lockEvent(FOR UPDATE)
+│   │   ├── lib/                    # prisma, jwt, password, logger, tag-normalize
 │   │   └── errors/AppError.ts
 │   └── tests/                      # *.api.test.ts(実 DB)
 ├── frontend/

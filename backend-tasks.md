@@ -4,6 +4,7 @@
 > 各タスクは 15 分以内で完了できる粒度。完了したら `[x]` にする。
 > プロジェクトルートは既存リポジトリ `internal-event-registration-system/`(テンプレート)。以下のパスはすべてこのルートからの相対パス。
 > API の ID(E1, R1 など)はマニフェスト 6 章のエンドポイント一覧に対応する。
+> 追記: サービスから Prisma クエリを `backend/src/repositories/`(リポジトリ層)へ分離した。以降のタスクにある「サービスで Prisma を呼ぶ」は、リポジトリ経由と読み替える。
 > フロントエンドの作業(`frontend/`、compose の `frontend` サービス)はこのリストの対象外。
 
 ## Phase 1: 環境構築・基本設定 【直列】
@@ -49,7 +50,7 @@
 - [x] 2-14 `backend/src/lib/jwt.ts` の `payloadSchema` のロールを `MEMBER` / `ADMIN` にする
 - [x] 2-15 `backend/src/middleware/auth.ts`: `requireAuth` を非同期にし、JWT 検証後に DB からユーザーを読み込んで `req.user = { id, role }`(DB の現在のロール)を設定する。ユーザーが存在しなければ `401 UNAUTHENTICATED`
 - [x] 2-16 `backend/src/lib/prisma-errors.ts`: `isUniqueViolation(error)`(`P2002`)と `isForeignKeyViolation(error)`(`P2003`)を作る
-- [x] 2-17 `backend/src/lib/event-lock.ts`: `lockEvent(tx, eventId)`(`$queryRaw` で `SELECT ... FOR UPDATE`、未削除のみ、無ければ `NOT_FOUND`)
+- [x] 2-17 `backend/src/repositories/event.repository.ts`: `lockEvent(tx, eventId)`(当初は `lib/event-lock.ts`。リポジトリ層の導入で移動)(`$queryRaw` で `SELECT ... FOR UPDATE`、未削除のみ、無ければ `NOT_FOUND`)
 - [x] 2-18 `backend/src/lib/tag-normalize.ts`: `normalizeTag()`(trim → NFKC → 小文字化 → 連続空白を 1 つ)と `normalizeTags()`(重複除去・1〜20 文字検証)
 - [x] 2-19 `backend/src/lib/tag-normalize.test.ts`: 「React」「react」「ＲＥＡＣＴ」が同一になる、空白の正規化、重複除去のユニットテスト
 - [x] 2-20 `backend/src/services/policies/event-policy.ts`: `Actor` 型、`canManageEvent`, `assertCanManageEvent`
