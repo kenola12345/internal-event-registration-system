@@ -91,7 +91,8 @@ export async function searchEvents(
     ...(categoryId ? { categoryId } : {}),
     ...(tag ? { tags: { some: { tag: { name: tag } } } } : {}),
   };
-  const direction = sort === "startsAt_desc" ? "desc" : "asc";
+  const direction = sort.endsWith("_desc") ? "desc" : "asc";
+  const sortField = sort.startsWith("createdAt") ? "createdAt" : "startsAt";
 
   const [total, rows] = await Promise.all([
     db.event.count({ where }),
@@ -99,7 +100,7 @@ export async function searchEvents(
       where,
       include: eventSummaryInclude,
       // 同時刻のイベントでもページをまたいで順序がぶれないよう id で固定する(マニフェスト E1)
-      orderBy: [{ startsAt: direction }, { id: "asc" }],
+      orderBy: [{ [sortField]: direction }, { id: "asc" }],
       skip: (page - 1) * limit,
       take: limit,
     }),

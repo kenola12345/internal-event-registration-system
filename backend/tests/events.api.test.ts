@@ -83,6 +83,26 @@ describe("GET /api/events (E1)", () => {
     ]);
   });
 
+  it("作成日時順で並べ替えられる", async () => {
+    const user = await createUser();
+    await createEvent({
+      organizerId: user.id,
+      title: "first",
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    await createEvent({
+      organizerId: user.id,
+      title: "second",
+      createdAt: new Date("2026-02-01T00:00:00Z"),
+    });
+
+    const agent = await loginAs(user);
+    const newest = await agent.get("/api/events?sort=createdAt_desc").expect(200);
+    expect(newest.body.data.items.map((e: Summary) => e.title)).toEqual(["second", "first"]);
+    const oldest = await agent.get("/api/events?sort=createdAt_asc").expect(200);
+    expect(oldest.body.data.items.map((e: Summary) => e.title)).toEqual(["first", "second"]);
+  });
+
   it("キーワードはタイトル・説明の部分一致(大文字小文字無視)、% はワイルドカードにしない", async () => {
     const user = await createUser();
     await createEvent({ organizerId: user.id, title: "React 入門" });

@@ -68,6 +68,7 @@ type CreateEventOptions = {
   registrationDeadline?: Date | null;
   cancelDeadline?: Date | null;
   deletedAt?: Date | null;
+  createdAt?: Date;
   tags?: string[];
 };
 
@@ -85,6 +86,7 @@ export async function createEvent(options: CreateEventOptions): Promise<Event> {
       registrationDeadline: options.registrationDeadline ?? null,
       cancelDeadline: options.cancelDeadline ?? null,
       deletedAt: options.deletedAt ?? null,
+      ...(options.createdAt ? { createdAt: options.createdAt } : {}),
       categoryId,
       organizerId: options.organizerId,
       tags: {

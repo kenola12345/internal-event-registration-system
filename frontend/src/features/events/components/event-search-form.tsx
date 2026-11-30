@@ -17,6 +17,8 @@ type EventSearchFormProps = {
 const SORT_OPTIONS: SelectOption[] = [
   { value: "startsAt_asc", label: "開催日時が近い順" },
   { value: "startsAt_desc", label: "開催日時が遠い順" },
+  { value: "createdAt_desc", label: "作成日時が新しい順" },
+  { value: "createdAt_asc", label: "作成日時が古い順" },
 ];
 
 const KEYWORD_DEBOUNCE_MS = 300;

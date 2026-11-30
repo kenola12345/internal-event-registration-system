@@ -11,7 +11,12 @@ export const eventIdParamSchema = z.object({ eventId: idSchema });
 // E1 一覧のクエリ
 // ---------------------------------------------------------------------------
 
-export const EVENT_SORTS = ["startsAt_asc", "startsAt_desc"] as const;
+export const EVENT_SORTS = [
+  "startsAt_asc",
+  "startsAt_desc",
+  "createdAt_desc",
+  "createdAt_asc",
+] as const;
 
 export const listEventsQuerySchema = paginationQuerySchema.extend({
   q: z.string().trim().max(100).optional(),
