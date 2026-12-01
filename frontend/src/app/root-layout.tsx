@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useLogout, useMe } from "@/features/auth/api/auth-queries";
@@ -10,6 +10,7 @@ const NAV_LINK_CLASS = ({ isActive }: { isActive: boolean }) =>
 export function RootLayout() {
   const { user } = useMe();
   const logout = useLogout();
+  const { pathname } = useLocation();
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-6 px-4 py-6">
@@ -46,7 +47,8 @@ export function RootLayout() {
           </>
         )}
       </header>
-      <main className="flex flex-1 flex-col">
+      {/* 画面(パス)が変わるたびに作り直して、入場のフェードを再生する */}
+      <main key={pathname} className="flex flex-1 animate-fade-in flex-col">
         <Outlet />
       </main>
     </div>

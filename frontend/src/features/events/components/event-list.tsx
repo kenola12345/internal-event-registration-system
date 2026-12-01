@@ -38,8 +38,13 @@ export function EventList({ filters, onPageChange }: EventListProps) {
   return (
     <div className="flex flex-col gap-4">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data.items.map((event) => (
-          <li key={event.id} className="flex flex-col [&>article]:flex-1">
+        {data.items.map((event, index) => (
+          <li
+            key={event.id}
+            // 件数が多くても最後のカードが遅れすぎないよう、ずらしは 8 件目で頭打ちにする
+            style={{ animationDelay: `${String(Math.min(index, 8) * 40)}ms` }}
+            className="flex animate-fade-up flex-col [&>article]:flex-1"
+          >
             <EventCard event={event} />
           </li>
         ))}

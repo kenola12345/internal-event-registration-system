@@ -54,7 +54,7 @@ export function EventSearchForm({ filters, onChange, categoryOptions }: EventSea
     <form
       role="search"
       aria-label="イベント検索"
-      className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4"
+      className="flex animate-fade-in flex-col gap-4 rounded-card border border-line bg-surface p-4"
       onSubmit={(event) => {
         event.preventDefault();
       }}

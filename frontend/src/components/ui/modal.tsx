@@ -50,7 +50,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-surface p-0 text-ink backdrop:bg-ink/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md animate-pop-in rounded-card border border-line bg-surface p-0 text-ink backdrop:animate-fade-in backdrop:bg-ink/40"
     >
       <div className="flex flex-col gap-4 p-6">
         <h2 id={titleId} className="text-lg font-semibold">

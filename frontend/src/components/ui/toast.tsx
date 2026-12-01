@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.kind === "error" ? "alert" : "status"}
-            className={`flex w-full items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${KIND_CLASSES[toast.kind]}`}
+            className={`flex w-full animate-toast-in items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${KIND_CLASSES[toast.kind]}`}
           >
             <span>{toast.message}</span>
             <button
